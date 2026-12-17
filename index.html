@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  WORLD DOMINATION – Countryball-Eroberungsspiel (eine einzige Datei, kein Server nötig)
+  EINBAU AUF DEINER WEBSITE:
+   A) Einfach: Datei als /games/world-domination/index.html hochladen und einbinden mit
+      <iframe src="/games/world-domination/index.html" style="width:100%;height:100vh;border:0" allow="fullscreen"></iframe>
+   B) Direkt: <div id="wd"></div> in deine Seite setzen und alle style- und script-Blöcke dieser Datei übernehmen.
+      Alle Styles gelten nur innerhalb von #wd. Alternativ: WorldDomination.mount('#deinContainer').
+  Spielstände und Sammlung werden im Browser des Spielers gespeichert (localStorage, pro Domain).
+-->
+<meta name="description" content="Countryball-Strategiespiel: Erobere Europa 1890 oder die ganze Welt Feld für Feld, kämpfe in Kartenschlachten und sammle Countryballs.">
+<meta property="og:title" content="World Domination – Countryball-Eroberung">
+<meta property="og:description" content="Wähle deinen Countryball, erkläre Kriege, schmiede Bündnisse und erobere die Karte in rundenbasierten Kartenschlachten.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#7cc6f2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3CclipPath id='c'%3E%3Ccircle cx='16' cy='16' r='15'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='32' height='11' fill='%23e63946'/%3E%3Crect y='11' width='32' height='11' fill='%23fff'/%3E%3Crect y='22' width='32' height='10' fill='%232c6bd8'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='15' fill='none' stroke='%23141414' stroke-width='2'/%3E%3Cellipse cx='11.5' cy='14' rx='4' ry='5' fill='%23fff' stroke='%23141414' stroke-width='1.5'/%3E%3Cellipse cx='20.5' cy='14' rx='4' ry='5' fill='%23fff' stroke='%23141414' stroke-width='1.5'/%3E%3C/svg%3E">
+<title>World Domination</title>
+<meta name="claude:search" content="World Domination ist ein rundenbasiertes Countryball-Eroberungsspiel im Browser. Man wählt eine Nation, erobert auf einer Hexfeld-Karte von Europa 1890 oder der ganzen Welt Gebiet für Gebiet und kämpft in Kartenduellen mit Energie, Angriffs-, Verteidigungs- und Spezialkarten. Dazu kommen Training, Waffen, Bündnisse, Vasallen und Annexion im Comic-Stil mit Kugeln, die Flaggen und Augen haben. Ähnlich wie Countryball-Strategiespiele, Risiko oder Polandball-Comics.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ===== World Domination – Countryball-Eroberung. Alle Styles in #wd gekapselt (CSS Nesting) ===== */
+html,body{margin:0;padding:0;background:#7cc6f2}
+@media (prefers-reduced-motion:reduce){#wd *,#wd *::before,#wd *::after{animation:none!important;transition:none!important}}
+#wd{
+  --ink:#141414;--mute:#56606e;--sea:#5fb0e6;--sand:#f4e4b0;--acc:#e63946;--sun:#ffd23f;--good:#16904f;--bad:#d62839;--blue:#2c6bd8;--teal:#139a74;
+  --hd:"Luckiest Guy","Arial Black",Impact,sans-serif;
+  color-scheme:light;position:relative;min-height:100vh;color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;font-weight:700;overflow-x:clip;
+  background:#7cc6f2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Cpath d='M0 20q15-10 30 0t30 0 30 0 30 0' fill='none' stroke='%23a5d9f7' stroke-width='3'/%3E%3C/svg%3E");
+  *{box-sizing:border-box;min-width:0}
+  h1,h2,h3,h4{font-family:var(--hd);font-weight:400;letter-spacing:.03em;line-height:1.1;margin:0}
+  button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:8px 16px;background:#fff;border:3px solid var(--ink);border-radius:12px;box-shadow:0 4px 0 var(--ink);font-weight:800;transition:transform .06s,box-shadow .06s}
+  .btn:hover:not(:disabled){background:#fff7d6}
+  .btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.pri{background:var(--acc);color:#fff}.btn.pri:hover:not(:disabled){background:#ff5a66}
+  .btn.war{background:var(--ink);color:var(--sun)}.btn.war:hover:not(:disabled){background:#333}
+  .btn.ok{background:#7ee0b5}
+  .btn.sm{min-height:34px;padding:4px 10px;font-size:14px;border-radius:10px}
+  .btn.big{font-family:var(--hd);font-weight:400;font-size:22px;letter-spacing:.03em;min-height:56px;padding:10px 24px}
+  .card{background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink);padding:16px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .sp{flex:1}
+  .muted{color:var(--mute)}
+  .good{color:var(--good)}.bad{color:var(--bad)}
+  .tag{display:inline-block;padding:1px 8px;border-radius:99px;border:2px solid var(--ink);background:#fff;font-size:12px;font-weight:900}
+  .tag.war{background:var(--ink);color:var(--sun)}.tag.ally{background:#c8f5e2}.tag.vas{background:#eadcff}.tag.me{background:var(--sun)}
+  .bar{height:12px;background:#e6eef8;border:2px solid var(--ink);border-radius:99px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--teal)}
+  .ball{display:inline-block;vertical-align:middle;flex:none;overflow:visible}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:15px;margin:0}
+  .kv dt{color:var(--mute)}.kv dd{margin:0;text-align:right;font-weight:900}
+  .bubble{position:relative;display:inline-block;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:8px 14px;font-weight:900;line-height:1.25;box-shadow:3px 3px 0 var(--ink);max-width:260px}
+  .bubble::after{content:"";position:absolute;left:26px;bottom:-14px;border:8px solid transparent;border-top-color:var(--ink)}
+  .bubble.r::after{left:auto;right:26px}
+  .toast{position:fixed;right:16px;bottom:16px;z-index:300;background:#fff;border:3px solid var(--ink);border-left:10px solid var(--teal);border-radius:12px;box-shadow:4px 4px 0 var(--ink);padding:10px 16px;max-width:360px;animation:wdIn .25s ease}
+  @keyframes wdIn{from{transform:translateY(12px);opacity:0}}
+}
+</style>
+</head>
+<body>
+<div id="wd"></div>
+
+<style>
+/* ---------- Startbildschirm & Auswahl ---------- */
+#wd{
+  .start{min-height:100vh;display:grid;grid-template-rows:1fr auto auto;position:relative;overflow:hidden}
+  .start .bg{position:absolute;inset:0}.start .bg svg{width:100%;height:100%}
+  .hero{position:relative;z-index:1;padding:40px clamp(16px,5vw,72px) 10px;max-width:860px;display:flex;flex-direction:column;justify-content:center;gap:18px}
+  .hero h1{font-size:clamp(48px,9vw,112px);color:#fff;-webkit-text-stroke:3px var(--ink);text-shadow:6px 6px 0 var(--ink)}
+  .hero h1 span{display:block;color:var(--sun)}
+  .hero p{margin:0;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:12px 16px;box-shadow:4px 4px 0 var(--ink);max-width:60ch}
+  .menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:720px}
+  .mode{text-align:left;display:flex;flex-direction:column;gap:4px;padding:14px 16px;background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink)}
+  .mode:hover:not(:disabled){background:#fff7d6}.mode:disabled{opacity:.5;cursor:not-allowed}
+  .mode b{font-family:var(--hd);font-weight:400;font-size:24px;letter-spacing:.03em}
+  .mode small{color:var(--mute);font-size:14px}
+  .mode.pri{background:var(--acc);color:#fff}.mode.pri small{color:#ffe1e3}
+  .lineup{position:relative;z-index:1;display:flex;gap:4px;align-items:flex-end;justify-content:center;flex-wrap:wrap;padding:0 12px 10px}
+  .lineup svg{animation:wdBob 2.4s ease-in-out infinite}.lineup svg:nth-child(2n){animation-delay:-.8s}.lineup svg:nth-child(3n){animation-delay:-1.6s}
+  @keyframes wdBob{50%{transform:translateY(-9px)}}
+  .foot{position:relative;z-index:1;background:#fff;border-top:3px solid var(--ink);padding:10px clamp(16px,5vw,72px);font-size:14px}
+  .pick{max-width:1240px;margin:0 auto;padding:20px 16px 60px}
+  .ttl{font-size:clamp(32px,5vw,48px);color:#fff;-webkit-text-stroke:2px var(--ink);text-shadow:4px 4px 0 var(--ink)}
+  .natGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:560px;overflow:auto;padding:4px 8px 10px 4px}
+  .nat{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink);text-align:center}
+  .nat:hover{background:#fff7d6}.nat.sel{background:#fff1b8;box-shadow:4px 4px 0 var(--acc)}
+  .nat b{font-size:15px;line-height:1.15}.nat small{font-size:12px;color:var(--mute)}
+  .stars{color:#e0a400;letter-spacing:2px;font-size:13px}
+  .pickGrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;margin-top:16px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{padding:6px 14px;min-height:40px;background:#fff;border:3px solid var(--ink);border-radius:10px;font-weight:900}
+  .seg button.on{background:var(--sun)}
+  @media(max-width:860px){.pickGrid{grid-template-columns:minmax(0,1fr)}.natGrid{max-height:380px}}
+}
+</style>
+
+<style>
+/* ---------- Spielbildschirm ---------- */
+#wd{
+  .game{display:grid;grid-template-rows:auto 1fr;min-height:100vh}
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 14px;background:#fff;border-bottom:3px solid var(--ink);position:sticky;top:0;z-index:30}
+  .top .nm{font-family:var(--hd);font-size:22px;line-height:1}
+  .top .dt{font-size:13px;color:var(--mute)}
+  .chip{display:flex;flex-direction:column;line-height:1.15;padding:0 10px;border-left:2px solid #d5dde8}
+  .chip small{font-size:11px;color:var(--mute)}.chip b{font-size:16px;font-weight:900;white-space:nowrap}
+  .ap{display:flex;gap:4px}.ap i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);background:#e6eef8}.ap i.on{background:var(--sun)}
+  .hpbar{width:110px}
+  .lay{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;padding:14px;align-items:start}
+  .mapBox{position:relative;background:var(--sea);border:3px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink);overflow:hidden;height:calc(100vh - 110px);min-height:420px}
+  .mapBox svg{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}
+  .mapBox svg.drag{cursor:grabbing}
+  .hx{cursor:pointer;transition:filter .1s}
+  .hx:hover{filter:brightness(1.12)}
+  .hx.tgt{animation:wdTgt 1s ease-in-out infinite}
+  @keyframes wdTgt{50%{filter:brightness(1.3) saturate(1.2)}}
+  .mapCtl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+  .mapCtl button{width:42px;height:42px;background:#fff;border:3px solid var(--ink);border-radius:10px;box-shadow:0 3px 0 var(--ink);font-size:20px;font-weight:900}
+  .mapHint{position:absolute;left:10px;bottom:10px;background:#fff;border:2px solid var(--ink);border-radius:10px;padding:4px 10px;font-size:13px;max-width:70%}
+  .side{display:flex;flex-direction:column;gap:12px;position:sticky;top:76px}
+  .tabs{display:flex;gap:4px;flex-wrap:wrap}
+  .tabs button{flex:1;min-width:0;padding:6px 4px;min-height:40px;background:#fff;border:3px solid var(--ink);border-radius:10px;font-weight:900;font-size:13px}
+  .tabs button.on{background:var(--sun)}
+  .panel{max-height:calc(100vh - 180px);overflow:auto}
+  .panel h3{font-size:24px;margin-bottom:8px}
+  .panel h4{font-size:17px;margin:14px 0 6px}
+  .shop{display:flex;flex-direction:column;gap:8px}
+  .item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 10px;border:2px solid var(--ink);border-radius:12px;background:#f8fbff}
+  .item.own{background:#e6fff4}
+  .item small{grid-column:1;color:var(--mute);font-size:13px}
+  .item .btn{grid-row:1/span 2;grid-column:2}
+  .nl{display:flex;flex-direction:column;gap:4px}
+  .nrow{display:grid;grid-template-columns:auto minmax(0,1fr) 70px;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;border:2px solid transparent;text-align:left}
+  .nrow:hover{background:#f3f7fc}.nrow.sel{background:#fff7d6;border-color:var(--ink)}
+  .log div{padding:6px 0;border-bottom:2px solid #edf1f6;font-size:14px}
+  .log time{color:var(--mute);font-size:12px;margin-right:6px}
+  .goal{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:2px solid #edf1f6}
+  .goal i{flex:none;width:26px;height:26px;border:3px solid var(--ink);border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:900;background:#fff}
+  .goal.done i{background:#7ee0b5}
+  @media(max-width:980px){.lay{grid-template-columns:minmax(0,1fr)}.side{position:static}.mapBox{height:62vh}.panel{max-height:none}.top{position:static}}
+}
+</style>
+
+<style>
+/* ---------- Schlacht & Dialoge ---------- */
+#wd{
+  .ovl{position:fixed;inset:0;z-index:100;background:rgba(20,40,70,.6);display:flex;align-items:center;justify-content:center;padding:12px;backdrop-filter:blur(2px)}
+  .dlg{width:min(620px,100%);max-height:94vh;overflow:auto;background:#fff;border:3px solid var(--ink);border-radius:20px;box-shadow:8px 8px 0 var(--ink);padding:20px}
+  .dlg h3{font-size:clamp(24px,6vw,34px);margin:4px 0 8px;overflow-wrap:anywhere}
+  .stage{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;min-height:110px}
+  .opts{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  .opts button{text-align:left;padding:10px 14px;background:#fff;border:3px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--ink)}
+  .opts button:hover:not(:disabled){background:#fff7d6}.opts button:disabled{opacity:.45;cursor:not-allowed}
+  .opts small{display:block;color:var(--mute);font-size:13px}
+  .bt{width:min(980px,100%);max-height:96vh;overflow:auto;background:#fff;border:3px solid var(--ink);border-radius:22px;box-shadow:8px 8px 0 var(--ink)}
+  .bt header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;border-bottom:3px solid var(--ink)}
+  .bt header h3{font-size:24px}
+  .field{position:relative;height:340px;background:linear-gradient(#8fd0ff 0,#d4efff 60%);overflow:hidden;border-bottom:3px solid var(--ink)}
+  .field>svg.scene{position:absolute;inset:0;width:100%;height:100%}
+  .field .clouds{animation:wdCloud 40s linear infinite}
+  @keyframes wdCloud{from{transform:translateX(-200px)}to{transform:translateX(200px)}}
+  .fighter{position:absolute;bottom:4%;display:flex;flex-direction:column;align-items:center;gap:4px;width:200px}
+  .fighter.l{left:6%}.fighter.r{right:6%}
+  .fighter .hp{width:180px;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:4px 8px;font-size:13px;font-weight:900}
+  .fighter .hp .bar{height:14px;margin-top:2px}
+  .fighter .hp .bar>i{background:linear-gradient(90deg,#16904f,#7ee0b5);transition:width .4s}
+  .fighter .fx{display:flex;gap:6px;font-size:12px;min-height:22px}
+  .fighter .fx span{background:#fff;border:2px solid var(--ink);border-radius:99px;padding:0 8px}
+  .bwrap{position:relative;animation:wdIdle 1.8s ease-in-out infinite}
+  @keyframes wdIdle{50%{transform:translateY(-6px)}}
+  .lunge-l{animation:wdLungeL .45s ease}.lunge-r{animation:wdLungeR .45s ease}
+  @keyframes wdLungeL{40%{transform:translateX(120px) rotate(12deg)}}
+  @keyframes wdLungeR{40%{transform:translateX(-120px) rotate(-12deg)}}
+  .hit{animation:wdHit .45s ease}
+  @keyframes wdHit{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}50%{filter:brightness(1.6) sepia(1) hue-rotate(-50deg) saturate(5)}}
+  .glow{animation:wdGlow .6s ease}
+  @keyframes wdGlow{50%{filter:drop-shadow(0 0 14px #7ee0ff) brightness(1.2)}}
+  .pop{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-family:var(--hd);font-size:34px;color:#fff;-webkit-text-stroke:2px var(--ink);animation:wdPop 1s ease forwards;pointer-events:none;white-space:nowrap}
+  .pop.dmg{color:#ff4d5a}.pop.heal{color:#5be38f}.pop.shd{color:#79c8ff}
+  @keyframes wdPop{from{transform:translate(-50%,10px);opacity:1}to{transform:translate(-50%,-50px);opacity:0}}
+  .boom{position:absolute;font-family:var(--hd);font-size:40px;color:var(--sun);-webkit-text-stroke:2px var(--ink);animation:wdBoom .6s ease forwards;pointer-events:none}
+  @keyframes wdBoom{from{transform:scale(.3) rotate(-15deg);opacity:1}to{transform:scale(1.4) rotate(5deg);opacity:0}}
+  .vs{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-family:var(--hd);font-size:46px;color:var(--acc);-webkit-text-stroke:2px var(--ink)}
+  .turnlbl{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#fff;border:3px solid var(--ink);border-radius:99px;padding:2px 14px;font-weight:900}
+  .hand{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:14px}
+  .cd{width:150px;min-height:172px;display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;padding:10px 8px;background:#fffaf0;border:3px solid var(--ink);border-radius:14px;box-shadow:0 5px 0 var(--ink);transition:transform .12s;position:relative}
+  .cd:hover:not(:disabled){transform:translateY(-8px)}
+  .cd:disabled{opacity:.4;cursor:not-allowed}
+  .cd .en{position:absolute;top:-12px;left:-12px;width:34px;height:34px;border-radius:50%;background:var(--sun);border:3px solid var(--ink);display:grid;place-items:center;font-family:var(--hd);font-size:18px}
+  .cd b{font-size:15px;line-height:1.1}.cd small{font-size:12px;color:var(--mute);line-height:1.25}
+  .cd.atk{background:#ffecec}.cd.dfn{background:#e9f5ff}.cd.sup{background:#ecffe9}
+  .bfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:0 16px 14px}
+  .pips{display:flex;gap:5px}.pips i{width:22px;height:22px;border-radius:50%;border:3px solid var(--ink);background:#ddd}.pips i.on{background:var(--sun)}
+  .blog{font-size:13px;color:var(--mute);max-height:60px;overflow:auto;flex:1;min-width:200px}
+  @media(max-width:700px){.field{height:290px}.fighter{width:150px}.fighter .hp{width:140px}.cd{width:46%;min-height:140px}.vs{font-size:32px}}
+}
+</style>
+
+<style>
+/* ---------- Sammlung, Belohnungen, Tutorial ---------- */
+#wd{
+  .daily{display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:720px;background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink);padding:10px 14px}
+  .daily b{font-family:var(--hd);font-weight:400;font-size:20px;letter-spacing:.03em}
+  .orden{display:inline-flex;align-items:center;gap:4px;font-weight:900}
+  .orden svg{width:20px;height:20px}
+  .ctabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+  .ctabs button{padding:6px 14px;min-height:42px;background:#fff;border:3px solid var(--ink);border-radius:12px;font-weight:900}
+  .ctabs button.on{background:var(--sun)}
+  .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+  .cb{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 10px;background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink);text-align:center}
+  .cb:hover{background:#fff7d6}
+  .cb b{font-size:14px;line-height:1.15}
+  .cb.lock{background:#e9eef4}
+  .cb .rt{font-size:11px;font-weight:900;padding:1px 8px;border-radius:99px;border:2px solid var(--ink);color:#fff}
+  .r0{background:#8d99a6}.r1{background:#2c6bd8}.r2{background:#8e44ad}.r3{background:#e0a400}.r4{background:linear-gradient(90deg,#e63946,#ffd23f,#16904f,#2c6bd8,#8e44ad);background-size:300% 100%;animation:wdRain 3s linear infinite}
+  @keyframes wdRain{to{background-position:300% 0}}
+  .cb.rr3{box-shadow:4px 4px 0 #e0a400}.cb.rr4{box-shadow:4px 4px 0 #e63946}
+  .a-hop{animation:wdHop 1.4s ease-in-out infinite}@keyframes wdHop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-16px)}}
+  .a-wob{animation:wdWob 2.2s ease-in-out infinite}@keyframes wdWob{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+  .a-sway{animation:wdSway 3s ease-in-out infinite}@keyframes wdSway{50%{transform:translateX(8px)}}
+  .a-slow{animation:wdSlow 4s ease-in-out infinite}@keyframes wdSlow{50%{transform:scale(1.06)}}
+  .a-bounce{animation:wdBounce .9s ease-in-out infinite}@keyframes wdBounce{50%{transform:translateY(-8px) scale(1.04,.96)}}
+  .a-tilt{animation:wdTilt 2.6s ease-in-out infinite}@keyframes wdTilt{30%{transform:rotate(-12deg)}60%{transform:rotate(4deg)}}
+  .a-spin{animation:wdSpin 4s linear infinite}@keyframes wdSpin{to{transform:rotate(360deg)}}
+  .hatgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+  .ach{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:2px solid #edf1f6}
+  .ach .ic{flex:none;width:44px;height:44px;border:3px solid var(--ink);border-radius:12px;display:grid;place-items:center;background:#e9eef4;font-family:var(--hd);font-size:20px}
+  .ach.done .ic{background:var(--sun)}
+  .tut{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:150;width:min(560px,calc(100% - 24px));background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--ink);padding:16px;display:flex;gap:14px;align-items:flex-start;animation:wdIn .3s ease}
+  .tut h4{font-size:22px;margin-bottom:4px}
+  .tut p{margin:0 0 10px;font-size:15px}
+}
+</style>
+
+<script>
+/* =====================================================================
+   WORLD DOMINATION – Countryball-Eroberung (Europa 1890 + Welt)
+   Einbindung: <div id="wd"></div> + dieses Script, oder per <iframe>.
+   API: window.WorldDomination.mount(element)
+   ===================================================================== */
+(function(){
+'use strict';
+const SAVE_KEY='wdcb_saves_v1';
+const MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const de=(v,d=0)=>Number(v).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------------- Flaggen ---------------- */
+function star(cx,cy,r,c,extra=''){let p='';for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,rr=i%2?r*.42:r;p+=(cx+Math.cos(a)*rr).toFixed(2)+','+(cy+Math.sin(a)*rr).toFixed(2)+' '}return`<polygon points="${p}" fill="${c}" ${extra}/>`}
+function stripes(cs,dir,w){const tot=(w||cs.map(()=>1)).reduce((a,b)=>a+b,0);let o=0,s='';cs.forEach((c,i)=>{const k=(w?w[i]:1)/tot;s+=dir==='h'?`<rect x="0" y="${o*20}" width="30" height="${k*20+.05}" fill="${c}"/>`:`<rect x="${o*30}" y="0" width="${k*30+.05}" height="20" fill="${c}"/>`;o+=k});return s}
+const UJ='<rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.5"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#c8102e" stroke-width="3.4"/>';
+const FL={
+US:()=>{let s='';for(let i=0;i<13;i++)s+=`<rect y="${i*20/13}" width="30" height="${20/13+.03}" fill="${i%2?'#fff':'#b22234'}"/>`;return s+'<rect width="12" height="10.8" fill="#3c3b6e"/>'},
+CN:()=>'<rect width="30" height="20" fill="#de2910"/>'+star(5,5,3,'#ffde00')+star(10,2,1,'#ffde00')+star(12,4,1,'#ffde00')+star(12,7,1,'#ffde00')+star(10,9,1,'#ffde00'),
+RU:()=>stripes(['#fff','#0039a6','#d52b1e'],'h'),DE:()=>stripes(['#000','#dd0000','#ffce00'],'h'),FR:()=>stripes(['#002395','#fff','#ed2939'],'v'),
+GB:()=>UJ,JP:()=>'<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/>',
+IN:()=>stripes(['#ff9933','#fff','#138808'],'h')+'<circle cx="15" cy="10" r="2.6" fill="none" stroke="#000080" stroke-width=".8"/>',
+BR:()=>'<rect width="30" height="20" fill="#009c3b"/><polygon points="15,2.5 27.5,10 15,17.5 2.5,10" fill="#ffdf00"/><circle cx="15" cy="10" r="4.6" fill="#002776"/>',
+CA:()=>stripes(['#d52b1e','#fff','#d52b1e'],'v',[1,2,1])+star(15,10.4,4,'#d52b1e'),
+AU:()=>'<rect width="30" height="20" fill="#012169"/><path d="M0 0L15 10M15 0L0 10" stroke="#fff" stroke-width="2"/><path d="M7.5 0V10M0 5H15" stroke="#fff" stroke-width="3"/><path d="M7.5 0V10M0 5H15" stroke="#c8102e" stroke-width="1.6"/>'+star(7.5,15,2.2,'#fff')+star(23,5,1.2,'#fff')+star(20,10,1.2,'#fff')+star(26,9,1.2,'#fff')+star(23,16,1.3,'#fff'),
+KR:()=>'<rect width="30" height="20" fill="#fff"/><path d="M10 10a5 5 0 0 1 10 0z" fill="#cd2e3a"/><path d="M10 10a5 5 0 0 0 10 0z" fill="#0047a0"/><path d="M4 4l3 3M23 13l3 3M4 16l3-3M23 7l3-3" stroke="#000" stroke-width="1.2"/>',
+IT:()=>stripes(['#009246','#fff','#ce2b37'],'v'),ES:()=>stripes(['#aa151b','#f1bf00','#aa151b'],'h',[1,2,1]),
+MX:()=>stripes(['#006847','#fff','#ce1126'],'v')+'<circle cx="15" cy="10" r="2.4" fill="#8c5a2b"/>',ID:()=>stripes(['#ff0000','#fff'],'h'),
+TR:()=>'<rect width="30" height="20" fill="#e30a17"/><circle cx="11" cy="10" r="5" fill="#fff"/><circle cx="12.3" cy="10" r="4" fill="#e30a17"/>'+star(18,10,2.2,'#fff'),
+SA:()=>'<rect width="30" height="20" fill="#006c35"/><rect x="7" y="13" width="16" height="1.4" fill="#fff"/><rect x="7" y="6" width="16" height="4" rx="1" fill="#fff" opacity=".85"/>',
+IR:()=>stripes(['#239f40','#fff','#da0000'],'h')+'<circle cx="15" cy="10" r="2" fill="#da0000"/>',
+ZA:()=>'<rect width="30" height="10" fill="#de3831"/><rect y="10" width="30" height="10" fill="#002395"/><rect y="6.5" width="30" height="7" fill="#fff"/><rect y="7.8" width="30" height="4.4" fill="#007a4d"/><polygon points="0,1 12,10 0,19" fill="#007a4d"/><polygon points="0,3 9,10 0,17" fill="#ffb612"/><polygon points="0,4.5 7,10 0,15.5" fill="#000"/>',
+NG:()=>stripes(['#008751','#fff','#008751'],'v'),EG:()=>stripes(['#ce1126','#fff','#000'],'h')+'<circle cx="15" cy="10" r="1.8" fill="#c09300"/>',
+AR:()=>stripes(['#74acdf','#fff','#74acdf'],'h')+'<circle cx="15" cy="10" r="2" fill="#f6b40e"/>',PL:()=>stripes(['#fff','#dc143c'],'h'),NL:()=>stripes(['#ae1c28','#fff','#21468b'],'h'),
+SE:()=>'<rect width="30" height="20" fill="#006aa7"/><rect x="9" width="4" height="20" fill="#fecc00"/><rect y="8" width="30" height="4" fill="#fecc00"/>',
+NO:()=>'<rect width="30" height="20" fill="#ba0c2f"/><rect x="8" width="6" height="20" fill="#fff"/><rect y="7" width="30" height="6" fill="#fff"/><rect x="9.5" width="3" height="20" fill="#00205b"/><rect y="8.5" width="30" height="3" fill="#00205b"/>',
+CH:()=>'<rect width="30" height="20" fill="#da291c"/><rect x="13" y="4" width="4" height="12" fill="#fff"/><rect x="9" y="8" width="12" height="4" fill="#fff"/>',
+PK:()=>'<rect width="30" height="20" fill="#01411c"/><rect width="7.5" height="20" fill="#fff"/><circle cx="19" cy="10" r="5" fill="#fff"/><circle cx="20.5" cy="9" r="4.3" fill="#01411c"/>'+star(22,7.5,1.5,'#fff'),
+VN:()=>'<rect width="30" height="20" fill="#da251d"/>'+star(15,10.5,5.5,'#ffff00'),TH:()=>stripes(['#a51931','#f4f5f8','#2d2a4a','#f4f5f8','#a51931'],'h',[1,1,2,1,1]),
+KZ:()=>'<rect width="30" height="20" fill="#00afca"/><circle cx="15" cy="9" r="3.6" fill="#fec50c"/>',UA:()=>stripes(['#0057b7','#ffd700'],'h'),CO:()=>stripes(['#fcd116','#003893','#ce1126'],'h',[2,1,1]),
+ET:()=>stripes(['#078930','#fcdd09','#da121a'],'h')+'<circle cx="15" cy="10" r="3.2" fill="#0f47af"/>'+star(15,10,2.4,'#fcdd09'),
+CL:()=>stripes(['#fff','#d52b1e'],'h')+'<rect width="10" height="10" fill="#0039a6"/>'+star(5,5,2.4,'#fff'),
+/* historische Flaggen (vereinfacht) */
+DK1:()=>stripes(['#000','#fff','#dd0000'],'h'),
+AH:()=>stripes(['#000','#ffd200'],'h'),
+IT1:()=>stripes(['#009246','#fff','#ce2b37'],'v')+'<rect x="12.8" y="11.6" width="4.4" height="5.4" fill="#ce2b37" stroke="#1f4aa8" stroke-width=".6"/><path d="M15 12.2V16.4M13.4 14.3H16.6" stroke="#fff" stroke-width="1.1"/>',
+PT1:()=>stripes(['#0d3c99','#fff'],'v')+'<circle cx="15" cy="10" r="3.4" fill="#f5c400" stroke="#000" stroke-width=".4"/>',
+BE:()=>stripes(['#000','#fdda24','#ef3340'],'v'),
+DK:()=>'<rect width="30" height="20" fill="#c8102e"/><rect x="9" width="3.5" height="20" fill="#fff"/><rect y="8.25" width="30" height="3.5" fill="#fff"/>',
+RO:()=>stripes(['#002b7f','#fcd116','#ce1126'],'v'),RS:()=>stripes(['#c6363c','#0c4076','#fff'],'h'),BG:()=>stripes(['#fff','#00966e','#d62612'],'h'),
+GR:()=>{let s='';for(let i=0;i<9;i++)s+=`<rect y="${i*20/9}" width="30" height="${20/9+.03}" fill="${i%2?'#fff':'#0d5eaf'}"/>`;return s+'<rect width="11.1" height="11.1" fill="#0d5eaf"/><path d="M5.55 0V11.1M0 5.55H11.1" stroke="#fff" stroke-width="2.2"/>'},
+WORLD:()=>'<rect width="30" height="20" fill="#2c6bd8"/><path d="M3 4q4-3 7 0t2 5q-3 3-6 1t-3-6zM15 3q5-1 8 2t-1 6q-4 1-5-3t-2-5zM18 13q4-1 6 2t-3 4q-3 0-3-3zM6 14q3-1 4 2t-3 3q-2-2-1-5z" fill="#3cb44b" stroke="#141414" stroke-width=".4"/>',
+GOLD:()=>'<rect width="30" height="20" fill="#f2c230"/><rect y="0" width="30" height="6" fill="#ffe27a"/><rect y="14" width="30" height="6" fill="#d9a114"/>'+star(15,10,4,'#fff6c4'),
+REB:()=>stripes(['#8d99a6','#dfe4ea','#8d99a6'],'h')+'<path d="M11 6l8 8M19 6l-8 8" stroke="#4b5563" stroke-width="1.6"/>',
+};
+
+/* ---------------- Countryballs ---------------- */
+let ballN=0;
+function eye(cx,cy,k,side){
+  if(k==='h')return`<path d="M${cx-4} ${cy+1}A4 5 0 0 1 ${cx+4} ${cy+1}Z" fill="#fff" stroke="#141414" stroke-width="1.4" stroke-linejoin="round"/>`;
+  if(k==='a'||k==='s'){const inner=k==='a'?.5:-4.5,outer=k==='a'?-4.5:.5,yl=cy+(side<0?outer:inner),yr=cy+(side<0?inner:outer);
+    return`<path d="M${cx-4} ${yl}L${cx+4} ${yr}L${cx+4} ${cy+1}A4 4.6 0 0 1 ${cx-4} ${cy+1}Z" fill="#fff" stroke="#141414" stroke-width="1.4" stroke-linejoin="round"/>`}
+  if(k==='x')return`<path d="M${cx-3} ${cy-3}l6 6M${cx+3} ${cy-3}l-6 6" stroke="#141414" stroke-width="2" stroke-linecap="round"/>`;
+  return`<ellipse cx="${cx}" cy="${cy}" rx="4" ry="5" fill="#fff" stroke="#141414" stroke-width="1.4"/>`;
+}
+function ballInner(flag,mood,look,hat){const n='wdb'+(++ballN),fl=(FL[flag]||FL.REB)(),ex=look*3.2;
+  return`<defs><clipPath id="${n}"><circle cx="15" cy="15" r="15"/></clipPath></defs><ellipse cx="15" cy="32" rx="11" ry="2.2" fill="rgba(0,0,0,.22)"/><g clip-path="url(#${n})"><g transform="translate(-7.5 0) scale(1.5)">${fl}</g><circle cx="11" cy="9" r="9" fill="#fff" opacity=".13"/></g><circle cx="15" cy="15" r="15" fill="none" stroke="#141414" stroke-width="1.7"/>${eye(10.5+ex,13,mood,-1)}${eye(19.5+ex,13,mood,1)}${hat&&HATS[hat]?HATS[hat].svg(ex):''}`}
+function ballSVG(flag,w=40,mood='n',look=0,label='',hat){return`<svg class="ball" width="${w}" height="${(w*36/34).toFixed(1)}" viewBox="-2 -2 34 36" role="img" aria-label="${esc(label)}">${ballInner(flag,mood,look,hat)}</svg>`}
+function ball(id,w=40,mood,look=0){const n=id?NAT()[id]:null;return ballSVG(n?n.flag:'REB',w,mood||autoMood(id),look,n?n.name:'Unabhängige',G&&id===G.player?PR.hat:null)}
+function autoMood(id){if(!G||!id||id===G.player)return'n';if(atWar(G.player,id))return'a';if(allied(G.player,id)||G.n[id]?.lord===G.player)return'h';const r=rel(G.player,id);return r<-45?'a':r>55?'h':'n'}
+
+/* ---------------- Geografie ---------------- */
+const LAND=[
+[-168,65,-160,71,-140,70,-120,72,-95,75,-80,73,-65,62,-55,52,-66,45,-75,38,-80,32,-81,25,-90,29,-97,26,-97,21,-87,21,-83,10,-78,8,-80,7,-85,10,-92,15,-105,20,-110,23,-117,32,-124,40,-124,48,-135,58,-150,60,-165,60],
+[-50,82,-25,80,-20,70,-42,60,-55,65,-70,78],
+[-80,8,-72,12,-60,10,-50,0,-35,-6,-38,-15,-48,-26,-58,-38,-65,-42,-68,-55,-75,-50,-73,-38,-71,-18,-81,-5,-80,0],
+[-10,36,-9,43,-2,44,-5,48,2,51,8,54,10,58,5,62,15,69,28,71,40,67,45,60,50,47,40,41,28,41,26,38,22,37,19,42,13,45,15,40,12,38,8,44,3,43,0,38,-6,36],
+[-6,50,1,51,2,53,-2,57,-5,59,-6,56],[-10,52,-6,54,-6,52],
+[-17,21,-16,12,-8,5,5,5,10,2,13,-10,12,-17,18,-34,26,-34,33,-25,40,-15,40,-3,51,12,43,12,33,28,32,31,20,32,10,37,-1,36,-10,30],
+[28,41,40,41,50,47,45,60,40,67,60,70,80,73,105,78,140,73,180,68,178,62,160,60,155,52,140,48,130,42,122,40,121,31,118,24,108,21,106,10,100,13,100,3,104,1,98,8,94,16,90,22,80,15,77,8,72,20,67,25,57,25,52,28,48,30,50,26,56,24,59,22,52,16,43,13,39,21,35,28,35,33,36,36],
+[130,31,135,34,140,35,142,40,141,45,145,44,140,38,132,34],
+[95,5,106,-6,103,-5,96,2],[109,1,117,7,119,0,116,-4,110,-3],[105,-6,114,-8,106,-7.5],[131,-1,141,-3,150,-10,141,-9,134,-4],[120,1,125,1,121,-5],
+[114,-22,122,-18,130,-12,137,-12,142,-11,146,-19,153,-25,150,-37,140,-38,131,-31,115,-34],
+[166,-46,174,-41,178,-38,173,-35,170,-44],[44,-25,50,-15,49,-12,43,-17],[80,7,82,8,81,6],[120,22,122,25,121,22],[-24,64,-14,66,-14,64,-22,63]
+];
+const WATER=[
+[28,41.3,28,46.3,33,46.6,38,47.2,41.7,42,36,41.4],
+[10,54.2,14,54.6,20,54.6,21,57,24,57.6,23,59.6,30,60,22,60.6,21.5,65.6,25.5,65.9,17,62,19,59.6,16,56,12,55.6],
+[12.6,45.6,13.7,45.7,19.6,41.8,18.5,40.2,16.2,41.6,12.4,44.2],
+[47,45,53,46.5,54,41,52,37,49,37.5,47,43],
+[-1,36,10,37,11,33,20,30.5,30,31.5,35,32.5,36,36.5,26,36.3,22,36.5,15,37.5,12,38,9,39,5,40.5,0,38],
+];
+function pip(x,y,a){let ins=false;for(let i=0,j=a.length-2;i<a.length;j=i,i+=2){const xi=a[i],yi=a[i+1],xj=a[j],yj=a[j+1];if(((yi>y)!==(yj>y))&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins}return ins}
+const isLand=(lo,la)=>LAND.some(p=>pip(lo,la,p))&&!WATER.some(p=>pip(lo,la,p));
+
+/* ---------------- Nationen ---------------- */
+// Europa 1890: id, Name, Hauptstadt, Flagge, Farbe, Angriff, Verteidigung, Leben, Gold, Flotte, Großmacht, Startwaffen, Regionen [lon,lat,Name] (erste = Hauptstadt)
+const EU_RAW=[
+['GBR','Vereinigtes Königreich','London','GB','#e05a5a',13,12,120,70,1,1,['gew'],[[-0.1,51.5,'London'],[-2.2,53.5,'Mittelengland'],[-3.8,56.6,'Schottland'],[-7.6,53.2,'Irland'],[-3.8,52.3,'Wales']]],
+['FRA','Frankreich','Paris','FR','#5a86e0',13,12,120,55,1,1,['art'],[[2.35,48.85,'Paris'],[-1.6,47.6,'Bretagne'],[0.4,44.8,'Aquitanien'],[4.8,45.7,'Lyon'],[6,43.6,'Provence'],[5.6,48.7,'Lothringen'],[3,35.6,'Algerien'],[9.6,35.4,'Tunesien']]],
+['DEK','Deutsches Kaiserreich','Berlin','DK1','#7d8591',15,13,125,55,1,1,['gew','art'],[[13.4,52.5,'Berlin'],[7.4,51.3,'Rheinland'],[11.6,48.2,'Bayern'],[20.6,54.6,'Ostpreußen'],[17,51.1,'Schlesien'],[9.9,53.6,'Hamburg'],[7.7,48.6,'Elsass']]],
+['AUH','Österreich-Ungarn','Wien','AH','#f0cf52',12,11,118,45,0,1,['kav'],[[16.4,48.2,'Wien'],[19,47.5,'Budapest'],[24,49.8,'Galizien'],[14.5,50.1,'Böhmen'],[15.9,45.8,'Kroatien'],[23.6,46.8,'Siebenbürgen'],[18.4,43.9,'Bosnien'],[11.4,47.2,'Tirol']]],
+['RUS','Russisches Kaiserreich','Sankt Petersburg','RU','#4fa86a',12,10,145,50,1,1,['kav'],[[30.3,59.9,'Sankt Petersburg'],[37.6,55.75,'Moskau'],[30.5,50.45,'Kiew'],[21,52.2,'Warschau'],[25,61.6,'Finnland'],[44.8,41.8,'Kaukasus'],[40.5,62.5,'Archangelsk'],[44,48.7,'Wolga'],[27.6,53.9,'Minsk'],[24.1,56.9,'Baltikum'],[30.7,46.5,'Odessa'],[38.5,52,'Woronesch'],[34,67.5,'Kola'],[43,56.3,'Nischni Nowgorod']]],
+['OTT','Osmanisches Reich','Konstantinopel','TR','#c97b3d',11,11,118,40,1,1,[],[[28.97,41.01,'Konstantinopel'],[32.9,39.9,'Anatolien'],[38.5,38,'Ostanatolien'],[21.4,41.6,'Makedonien'],[27.1,38.4,'Smyrna'],[36,36,'Syrien'],[43,37,'Mesopotamien'],[19.8,41.3,'Albanien']]],
+['ITA','Königreich Italien','Rom','IT1','#9ad16b',11,10,108,40,1,0,[],[[12.5,41.9,'Rom'],[9.2,45.5,'Mailand'],[14.3,40.85,'Neapel'],[16.4,39,'Kalabrien'],[11.3,43.8,'Toskana'],[14,37.6,'Sizilien']]],
+['ESP','Spanien','Madrid','ES','#f2a13a',10,10,102,35,1,0,[],[[-3.7,40.4,'Madrid'],[-5.9,37.4,'Andalusien'],[2.2,41.4,'Katalonien'],[-8,42.8,'Galicien'],[-0.9,41.7,'Aragonien']]],
+['POR','Portugal','Lissabon','PT1','#2f9e8f',8,8,82,25,1,0,[],[[-9.1,38.7,'Lissabon'],[-8.6,41.15,'Porto']]],
+['NLD','Niederlande','Amsterdam','NL','#ff8c42',8,9,82,35,1,0,[],[[4.9,52.4,'Amsterdam']]],
+['BEL','Belgien','Brüssel','BE','#c9a227',8,10,82,35,0,0,[],[[4.35,50.85,'Brüssel']]],
+['CHE','Schweiz','Bern','CH','#d23b3b',8,15,88,35,0,0,[],[[7.45,46.95,'Bern']]],
+['DNK','Dänemark','Kopenhagen','DK','#e88aa0',8,8,80,28,1,0,[],[[12.57,55.68,'Kopenhagen'],[9.4,56.2,'Jütland']]],
+['SWN','Schweden-Norwegen','Stockholm','SE','#3a6fb0',10,10,98,35,1,0,[],[[18.07,59.33,'Stockholm'],[10.75,59.9,'Christiania'],[14.5,63.2,'Jämtland'],[20.3,66,'Norrland'],[5.3,60.4,'Bergen'],[19,69.6,'Tromsø'],[13.5,56,'Schonen']]],
+['ROU','Rumänien','Bukarest','RO','#2b4fa8',9,8,86,22,0,0,[],[[26.1,44.43,'Bukarest'],[23.8,44.3,'Walachei'],[27.6,47.2,'Moldau']]],
+['SRB','Serbien','Belgrad','RS','#b04a6a',9,8,82,18,0,0,[],[[20.46,44.8,'Belgrad'],[21.9,43.3,'Niš']]],
+['BGR','Bulgarien','Sofia','BG','#5fbf9f',9,8,82,18,0,0,[],[[23.32,42.7,'Sofia'],[27.9,43.2,'Warna'],[25.6,42.4,'Ostrumelien']]],
+['GRC','Griechenland','Athen','GR','#7fb7e6',8,8,80,18,1,0,[],[[23.73,37.98,'Athen'],[22,39.6,'Thessalien']]],
+];
+const EU_REL={'DEK-AUH':75,'DEK-ITA':55,'AUH-ITA':40,'FRA-RUS':55,'FRA-DEK':-65,'RUS-OTT':-55,'RUS-AUH':-35,'GBR-RUS':-25,'GBR-FRA':-10,'SRB-AUH':-35,'BGR-SRB':-35,'GRC-OTT':-45,'ROU-AUH':15,'RUS-BGR':20,'GBR-POR':45,'BEL-NLD':20,'DEK-RUS':-10,'OTT-DEK':25,'SWN-RUS':-20,'DNK-DEK':-30,'ROU-RUS':-15,'SRB-RUS':40,'ITA-FRA':-25,'ESP-POR':15};
+// Welt heute: id, Name, Hauptstadt, Flagge, Bev, BIP, Militär, Wirtschaft, Block, Regionen
+const W_RAW=[
+['USA','Vereinigte Staaten','US',28000,95,85,'W',[[-77,38.9,'Washington'],[-98,39,'Mittlerer Westen'],[-118,36,'Kalifornien'],[-97,31,'Texas'],[-150,63,'Alaska'],[-87,42,'Große Seen'],[-112,44,'Rocky Mountains']]],
+['CHN','China','CN',18500,85,78,'O',[[116.4,39.9,'Peking'],[104,30.6,'Sichuan'],[87,43,'Xinjiang'],[90,31,'Tibet'],[113,23,'Guangdong'],[126,45,'Mandschurei'],[110,41,'Innere Mongolei'],[120,31,'Shanghai']]],
+['RUS','Russland','RU',2000,82,52,'O',[[37.6,55.75,'Moskau'],[30.3,59.9,'Sankt Petersburg'],[56,57,'Ural'],[73,56,'Westsibirien'],[93,56,'Krasnojarsk'],[104,52,'Baikal'],[130,62,'Jakutien'],[135,48,'Fernost'],[160,64,'Tschukotka'],[45,45,'Südrussland'],[88,70,'Taimyr']]],
+['DEU','Deutschland','DE',4500,45,82,'W',[[13.4,52.5,'Berlin'],[9,49.5,'Süddeutschland']]],
+['FRA','Frankreich','FR',3100,60,74,'W',[[2.35,48.85,'Paris'],[0,45,'Südfrankreich']]],
+['GBR','Vereinigtes Königreich','GB',3500,62,76,'W',[[-0.1,51.5,'London'],[-4,56.5,'Schottland']]],
+['JPN','Japan','JP',4100,48,80,'W',[[139.7,35.7,'Tokio'],[141,43,'Hokkaidō'],[131,33,'Kyūshū']]],
+['IND','Indien','IN',3900,72,60,'N',[[77.2,28.6,'Neu-Delhi'],[78,19,'Dekkan'],[77,11,'Südindien'],[88,23,'Bengalen'],[72,23,'Gujarat']]],
+['BRA','Brasilien','BR',2200,45,55,'N',[[-47.9,-15.8,'Brasília'],[-60,-4,'Amazonas'],[-43,-22.9,'Rio de Janeiro'],[-52,-28,'Rio Grande do Sul'],[-40,-8,'Nordosten'],[-56,-12,'Mato Grosso']]],
+['CAN','Kanada','CA',2200,35,78,'W',[[-75.7,45.4,'Ottawa'],[-113,54,'Alberta'],[-123,50,'British Columbia'],[-72,52,'Québec'],[-97,58,'Manitoba'],[-110,64,'Nordwest-Territorien'],[-80,66,'Nunavut']]],
+['AUS','Australien','AU',1750,38,78,'W',[[149.1,-35.3,'Canberra'],[116,-28,'Westaustralien'],[134,-23,'Northern Territory'],[145,-20,'Queensland'],[136,-31,'Südaustralien']]],
+['KOR','Südkorea','KR',1750,55,80,'W',[[127,37.5,'Seoul']]],
+['ITA','Italien','IT',2300,44,66,'W',[[12.5,41.9,'Rom'],[9.5,45.4,'Norditalien']]],
+['ESP','Spanien','ES',1600,36,68,'W',[[-3.7,40.4,'Madrid'],[-5,37.5,'Andalusien']]],
+['MEX','Mexiko','MX',1800,30,56,'N',[[-99.1,19.4,'Mexiko-Stadt'],[-106,28.5,'Chihuahua'],[-89,20,'Yucatán']]],
+['IDN','Indonesien','ID',1400,38,58,'N',[[106.8,-6.2,'Jakarta'],[114,0,'Borneo'],[101,0,'Sumatra'],[138,-4,'Papua'],[121,-2,'Sulawesi']]],
+['TUR','Türkei','TR',1100,55,55,'N',[[32.85,39.9,'Ankara'],[39,39,'Ostanatolien']]],
+['SAU','Saudi-Arabien','SA',1100,50,60,'N',[[46.7,24.7,'Riad'],[40,22,'Hedschas'],[49,19,'Rub al-Chali']]],
+['IRN','Iran','IR',400,50,38,'O',[[51.4,35.7,'Teheran'],[58,30,'Kerman']]],
+['ZAF','Südafrika','ZA',380,28,50,'N',[[28.2,-25.7,'Pretoria'],[20,-31,'Kap'],[23,-28,'Nordkap']]],
+['NGA','Nigeria','NG',250,26,38,'N',[[7.5,9.1,'Abuja'],[4,12,'Nordwesten']]],
+['EGY','Ägypten','EG',390,42,44,'N',[[31.2,30,'Kairo'],[30,24,'Oberägypten']]],
+['ARG','Argentinien','AR',630,24,46,'N',[[-58.4,-34.6,'Buenos Aires'],[-68,-42,'Patagonien'],[-64,-27,'Nordargentinien']]],
+['POL','Polen','PL',850,42,68,'W',[[21,52.2,'Warschau']]],
+['NLD','Niederlande','NL',1100,28,84,'W',[[4.9,52.4,'Amsterdam']]],
+['SWE','Schweden','SE',600,30,84,'W',[[18,59.3,'Stockholm'],[18,65,'Norrland']]],
+['NOR','Norwegen','NO',500,26,86,'W',[[10.7,59.9,'Oslo'],[16,68,'Nordnorwegen']]],
+['CHE','Schweiz','CH',900,22,90,'N',[[7.45,46.95,'Bern']]],
+['PAK','Pakistan','PK',370,55,34,'N',[[73,33.7,'Islamabad'],[67,27,'Sindh']]],
+['VNM','Vietnam','VN',450,40,58,'O',[[105.85,21,'Hanoi'],[106.7,10.8,'Saigon']]],
+['THA','Thailand','TH',520,32,58,'N',[[100.5,13.75,'Bangkok']]],
+['KAZ','Kasachstan','KZ',260,28,50,'O',[[71.4,51.2,'Astana'],[62,46,'Aralsee'],[78,44,'Almaty']]],
+['UKR','Ukraine','UA',180,50,40,'W',[[30.5,50.45,'Kiew'],[36,48,'Ostukraine']]],
+['COL','Kolumbien','CO',360,32,48,'N',[[-74.1,4.7,'Bogotá'],[-70,1,'Amazonia']]],
+['ETH','Äthiopien','ET',160,30,32,'N',[[38.7,9,'Addis Abeba'],[42,6,'Ogaden']]],
+['CHL','Chile','CL',330,26,64,'N',[[-70.7,-33.4,'Santiago'],[-69.5,-23,'Atacama'],[-72.5,-45,'Aysén']]],
+];
+const MODES={
+eu:{name:'Europa 1890',year:1890,lon0:-11,lon1:46,lat0:34.5,lat1:71.5,cx:.62,s:1.15,K:26,maxD:4.6,seaMax:3.6},
+world:{name:'Weltkrieg',year:2025,lon0:-170,lon1:190,lat0:-56,lat1:78,cx:1,s:4.2,K:3.2,maxD:11,seaMax:2.6},
+};
+const NATCACHE={};
+function buildNations(mode){
+  if(NATCACHE[mode])return NATCACHE[mode];
+  const out={};
+  if(mode==='eu')EU_RAW.forEach(r=>{const[id,name,cap,flag,col,atk,def,hp,gold,fleet,great,wpn,seeds]=r;out[id]={id,name,cap,flag,col,atk,def,hp,gold,fleet:!!fleet,great:!!great,wpn,seeds}});
+  else W_RAW.forEach((r,i)=>{const[id,name,flag,gdp,mil,eco,bloc,seeds]=r;out[id]={id,name,cap:seeds[0][2],flag,col:`hsl(${Math.round(i*137.5)%360},58%,${i%2?66:58}%)`,
+    atk:Math.round(6+mil*.1),def:Math.round(6+eco*.07),hp:Math.round(72+Math.sqrt(gdp)*.55),gold:Math.round(18+Math.sqrt(gdp)*.4),fleet:mil>=44&&gdp>1000,great:gdp>2000,wpn:gdp>3000?['gew']:[],seeds,bloc}});
+  return NATCACHE[mode]=out;
+}
+let CUR_MODE='eu';
+const NAT=()=>buildNations(CUR_MODE);
+
+/* ---------------- Hexfeld-Karte erzeugen (deterministisch) ---------------- */
+const MAPCACHE={};
+function buildMap(mode){
+  if(MAPCACHE[mode])return MAPCACHE[mode];
+  const cfg=MODES[mode],{lon0,lon1,lat0,lat1,cx,s,K}=cfg,hw=Math.sqrt(3)*s,nat=buildNations(mode);
+  const P=(lon,lat)=>[(lon-lon0)*cx,lat1-lat];
+  const hex=[];
+  for(let r=0;r*1.5*s<=lat1-lat0;r++)for(let c=0;c*hw<=(lon1-lon0)*cx;c++){const x=c*hw+(r%2?hw/2:0),y=r*1.5*s,lon=lon0+x/cx,lat=lat1-y;if(isLand(lon,lat))hex.push({x,y,lon,lat})}
+  // Besitzer über nächste Region
+  const seeds=[];Object.values(nat).forEach(n=>n.seeds.forEach((sd,k)=>{const[x,y]=P(sd[0],sd[1]);seeds.push({id:n.id,x,y,name:sd[2],k})}));
+  hex.forEach(h=>{let best=null,bd=1e9;seeds.forEach(sd=>{const d=Math.hypot(sd.x-h.x,sd.y-h.y);if(d<bd){bd=d;best=sd}});h.o0=bd<=cfg.maxD?best.id:null;h.name=bd<=cfg.maxD*1.6?best.name:'Unabhängiges Land'});
+  // Jede Nation braucht ihre Hauptstadt
+  const capOf={};
+  Object.values(nat).forEach(n=>{const[x,y]=P(n.seeds[0][0],n.seeds[0][1]);let bi=-1,bd=1e9;hex.forEach((h,i)=>{const d=Math.hypot(h.x-x,h.y-y)+(h.o0===n.id?0:.01);if(d<bd&&!Object.values(capOf).includes(i)){bd=d;bi=i}});if(bi>=0){hex[bi].o0=n.id;hex[bi].name=n.cap;capOf[n.id]=bi}});
+  // Nachbarn
+  hex.forEach(h=>{h.nb=[];h.sea=[]});
+  for(let i=0;i<hex.length;i++)for(let j=i+1;j<hex.length;j++){const d=Math.hypot(hex[i].x-hex[j].x,hex[i].y-hex[j].y);if(d<hw*1.1){hex[i].nb.push(j);hex[j].nb.push(i)}}
+  // Inseln über Seewege verbinden
+  const comp=new Array(hex.length).fill(-1);let nc=0;
+  hex.forEach((h,i)=>{if(comp[i]>=0)return;const st=[i];comp[i]=nc;while(st.length){const a=st.pop();hex[a].nb.forEach(b=>{if(comp[b]<0){comp[b]=nc;st.push(b)}})}nc++});
+  const links=[];
+  for(let a=0;a<nc;a++)for(let b=a+1;b<nc;b++){let bi=-1,bj=-1,bd=1e9;for(let i=0;i<hex.length;i++){if(comp[i]!==a)continue;for(let j=0;j<hex.length;j++){if(comp[j]!==b)continue;const d=Math.hypot(hex[i].x-hex[j].x,hex[i].y-hex[j].y);if(d<bd){bd=d;bi=i;bj=j}}}
+    if(bd<=hw*cfg.seaMax){links.push([bi,bj]);hex[bi].sea.push(bj);hex[bj].sea.push(bi)}}
+  // Pixel
+  hex.forEach(h=>{h.px=h.x*K;h.py=h.y*K;let p='';for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-30);p+=(h.px+Math.cos(a)*s*K*1.02).toFixed(1)+','+(h.py+Math.sin(a)*s*K*1.02).toFixed(1)+' '}h.pts=p.trim()});
+  const W=(lon1-lon0)*cx*K,H=(lat1-lat0)*K;
+  const poly=a=>{let d='';for(let i=0;i<a.length;i+=2){const[x,y]=P(a[i],a[i+1]);d+=(i?'L':'M')+(x*K).toFixed(1)+' '+(y*K).toFixed(1)}return d+'Z'};
+  const M={hex,links,capOf,W,H,K,s,land:LAND.map(poly).join(' '),water:WATER.map(poly).join(' ')};
+  return MAPCACHE[mode]=M;
+}
+const MAP=()=>buildMap(CUR_MODE);
+
+/* ---------------- Spielzustand ---------------- */
+let G=null,root=null;
+const ui={screen:'start',mode:'eu',pickN:'DEK',diff:'normal',tab:'hex',sel:null,vb:null,dsel:null,battle:null,sound:true,keepScroll:false};
+const DIFF={easy:{l:'Leicht',pg:1.5,ai:.8},normal:{l:'Normal',pg:1,ai:1},hard:{l:'Schwer',pg:.8,ai:1.3}};
+const key=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+const rel=(a,b)=>a===b?100:(G.rel[key(a,b)]??0);
+const setRel=(a,b,v)=>{if(a&&b&&a!==b)G.rel[key(a,b)]=clamp(Math.round(v),-100,100)};
+const addRel=(a,b,d)=>setRel(a,b,rel(a,b)+d);
+const atWar=(a,b)=>!!(a&&b&&G.wars[key(a,b)]);
+const allied=(a,b)=>!!(a&&b&&G.allies[key(a,b)]);
+const alive=id=>G.n[id]&&G.n[id].alive;
+const live=()=>Object.keys(G.n).filter(alive);
+const hexesOf=id=>{const r=[];G.own.forEach((o,i)=>{if(o===id)r.push(i)});return r};
+const cnt=id=>G.own.reduce((a,o)=>a+(o===id),0);
+const enemies=id=>live().filter(x=>atWar(id,x));
+const alliesOf=id=>live().filter(x=>allied(id,x));
+const vassals=id=>live().filter(x=>G.n[x].lord===id);
+function dateStr(t){return MONTHS[t%12]+' '+(MODES[G.mode].year+Math.floor(t/12))}
+function log(txt,c='info'){G.log.unshift({t:G.turn,txt,c});if(G.log.length>200)G.log.length=200}
+
+function newGame(mode,player,diff){
+  CUR_MODE=mode;const nat=NAT(),M=MAP(),D=DIFF[diff];
+  G={v:1,mode,player,diff,turn:0,own:M.hex.map(h=>h.o0),fort:M.hex.map(()=>0),n:{},rel:{},wars:{},allies:{},log:[],stats:{won:0,lost:0,conq:0},goals:[],over:null,pending:[],autosave:true,saved:0,ap:0};
+  Object.values(nat).forEach(d=>{const st=cnt(d.id);G.n[d.id]={alive:st>0,gold:Math.round(d.gold*(d.id===player?D.pg:1)),atk:d.atk,def:d.def,max:d.hp,hp:d.hp,wpn:d.wpn.slice(),lord:null,vasT:0,cap:M.capOf[d.id],start:st,trA:0,trD:0,trH:0}});
+  const ids=Object.keys(nat);
+  ids.forEach((a,i)=>ids.forEach((b,j)=>{if(j<=i)return;let v;
+    if(mode==='eu')v=EU_REL[a+'-'+b]??EU_REL[b+'-'+a]??Math.round(rnd(-12,12));
+    else{const A=nat[a].bloc,B=nat[b].bloc;v=(A===B?(A==='N'?8:40):(A==='N'||B==='N'?4:-30))+Math.round(rnd(-14,14))}
+    setRel(a,b,v)}));
+  // Bündnisse zu Beginn
+  if(mode==='eu'){[['DEK','AUH'],['DEK','ITA'],['AUH','ITA'],['FRA','RUS'],['GBR','POR']].forEach(([a,b])=>G.allies[key(a,b)]=1)}
+  else{[['USA','GBR'],['USA','JPN'],['USA','KOR'],['DEU','FRA'],['GBR','FRA'],['POL','DEU'],['CHN','RUS'],['RUS','KAZ']].forEach(([a,b])=>G.allies[key(a,b)]=1)}
+  // Ziele
+  const nb=neighborsOf(player);const rival=(nb.length?nb:ids.filter(x=>x!==player)).filter(x=>!allied(player,x)).sort((a,b)=>(rel(player,a)-(nat[a].great?15:0))-(rel(player,b)-(nat[b].great?15:0)))[0]||ids.find(x=>x!==player);
+  const st=cnt(player),share=st/G.own.length,wt=Math.min(.85,Math.max(mode==='eu'?.45:.35,share+.25)),wp=Math.round(wt*100);
+  G.goals=[{k:'cap',t:rival,txt:`Erobere ${nat[rival].cap}, die Hauptstadt von ${nat[rival].name}`},{k:'hex',n:Math.max(st*2,st+8),txt:`Kontrolliere ${Math.max(st*2,st+8)} Gebiete`},{k:'friends',n:2,txt:'Habe gleichzeitig 2 Vasallen'},{k:'world',n:wt,txt:`Beherrsche ${wp} % der Karte (Gesamtsieg)`}];
+  startTurn(true);
+  log(`${nat[player].name} betritt die Weltbühne. ${MODES[mode].name} beginnt!`,'big');
+  return G;
+}
+function neighborsOf(id){const M=MAP(),set=new Set();G.own.forEach((o,i)=>{if(o!==id)return;M.hex[i].nb.forEach(j=>{const p=G.own[j];if(p&&p!==id)set.add(p)})});return[...set]}
+
+/* ---------------- Stats & Wirtschaft ---------------- */
+const WEAPONS=[
+{id:'gew',n:'Repetiergewehre',c:80,atk:3,d:'+3 Angriff'},
+{id:'kav',n:'Kavallerie',c:120,atk:2,card:'kav',d:'+2 Angriff, Karte Kavalleriesturm'},
+{id:'med',n:'Sanitätskorps',c:110,hp:25,card:'med',d:'+25 Leben, Karte Sanitäter'},
+{id:'art',n:'Feldartillerie',c:170,atk:4,card:'art',d:'+4 Angriff, Karte Artilleriefeuer'},
+{id:'bahn',n:'Eisenbahnnetz',c:160,ap:1,d:'+1 Aktionspunkt pro Runde'},
+{id:'flt',n:'Kriegsflotte',c:200,fleet:1,def:1,d:'Angriffe über Seewege, +1 Verteidigung'},
+{id:'mg',n:'Maschinengewehre',c:220,def:4,atk:1,card:'mg',d:'+4 Verteidigung, Karte MG-Feuer'},
+{id:'fk',n:'Festungsbaukorps',c:150,def:3,d:'+3 Verteidigung, Festungen kosten die Hälfte'},
+{id:'pz',n:'Panzerzüge',c:280,def:5,hp:20,d:'+5 Verteidigung, +20 Leben'},
+{id:'zep',n:'Luftschiffe',c:320,atk:5,card:'zep',d:'+5 Angriff, Karte Luftangriff'},
+];
+const WPN={};WEAPONS.forEach(w=>WPN[w.id]=w);
+function stats(id){const n=G.n[id],o={atk:n.atk,def:n.def,max:n.max,ap:2,fleet:NAT()[id].fleet};n.wpn.forEach(w=>{const x=WPN[w];if(!x)return;o.atk+=x.atk||0;o.def+=x.def||0;o.max+=x.hp||0;o.ap+=x.ap||0;if(x.fleet)o.fleet=true});return o}
+function income(id){const h=cnt(id);let caps=0;Object.values(NAT()).forEach(d=>{const c=G.n[d.id].cap;if(c!=null&&G.own[c]===id)caps++});
+  let v=6+h*3+caps*6;vassals(id).forEach(x=>v+=Math.round(income(x)*.3));if(G.n[id].lord)v=Math.round(v*.7);return Math.round(v*(id===G.player?1:DIFF[G.diff].ai))}
+function power(id){const s=stats(id),n=G.n[id];return(s.atk*2+s.def*1.5)*(n.hp+s.max)/200+cnt(id)*2}
+function trainCost(id,k){const n=G.n[id];return k==='a'?30+n.trA*14:k==='d'?30+n.trD*14:25+n.trH*12}
+function healCost(id){const n=G.n[id];return Math.ceil((stats(id).max-n.hp)*.4)}
+function fortCost(id){return G.n[id].wpn.includes('fk')?30:60}
+
+/* ---------------- Angriffsziele ---------------- */
+function canReach(from,to,id){const h=MAP().hex[from];return h.nb.includes(to)||(h.sea.includes(to)&&stats(id).fleet)}
+function attackable(i,id=G.player){const o=G.own[i];if(o===id)return false;if(o&&!atWar(id,o))return false;return hexesOf(id).some(f=>canReach(f,i,id))}
+function targetsOf(id){const M=MAP(),set=new Set();G.own.forEach((o,i)=>{if(o!==id)return;M.hex[i].nb.concat(stats(id).fleet?M.hex[i].sea:[]).forEach(j=>{const p=G.own[j];if(p!==id&&(!p||atWar(id,p)))set.add(j)})});return[...set]}
+
+/* ---------------- Diplomatie & Krieg ---------------- */
+function declareWar(a,b,depth=0){
+  if(a===b||atWar(a,b)||!alive(a)||!alive(b))return;
+  delete G.allies[key(a,b)];if(G.n[b].lord===a)G.n[b].lord=null;if(G.n[a].lord===b)G.n[a].lord=null;
+  G.wars[key(a,b)]={t:G.turn,ca:0,cb:0};addRel(a,b,-80);
+  const nat=NAT();log(`${nat[a].name} erklärt ${nat[b].name} den Krieg!`,'war');
+  if(depth>1)return;
+  // Bündnispartner und Vasallen ziehen mit
+  vassals(b).forEach(v=>declareWar(v,a,2));vassals(a).forEach(v=>declareWar(v,b,2));
+  alliesOf(b).forEach(x=>{if(x===a||atWar(x,a))return;if(x===G.player){G.pending.push({k:'callally',ally:b,foe:a});return}if(Math.random()<.35+rel(x,b)/150){log(`${nat[x].name} steht ${nat[b].name} bei!`,'war');declareWar(x,a,depth+1)}});
+  alliesOf(a).forEach(x=>{if(x===b||atWar(x,b))return;if(x===G.player){G.pending.push({k:'callally',ally:a,foe:b});return}if(Math.random()<.25+rel(x,a)/180){log(`${nat[x].name} schließt sich ${nat[a].name} an!`,'war');declareWar(x,b,depth+1)}});
+  live().forEach(x=>{if(x!==a&&x!==b)addRel(x,a,allied(x,b)?-25:-4)});
+  if(Object.keys(G.wars).length>=6&&!G.ww){G.ww=1;log('Der Weltkrieg ist ausgebrochen!','big');PR.st.ww++;saveProfile()}
+}
+function makePeace(a,b){delete G.wars[key(a,b)];addRel(a,b,20);log(`${NAT()[a].name} und ${NAT()[b].name} schließen Frieden.`,'dipl')}
+function eliminate(id,by){const n=G.n[id];n.alive=false;Object.keys(G.wars).forEach(k=>{if(k.split('|').includes(id))delete G.wars[k]});Object.keys(G.allies).forEach(k=>{if(k.split('|').includes(id))delete G.allies[k]});
+  live().forEach(x=>{if(G.n[x].lord===id)G.n[x].lord=null});log(`${NAT()[id].name} existiert nicht mehr${by?' – erobert von '+NAT()[by].name:''}.`,'big')}
+function makeVassal(v,lord){if(lord===G.player){PR.st.vas++;saveProfile()}Object.keys(G.wars).forEach(k=>{if(k.split('|').includes(v))delete G.wars[k]});G.n[v].lord=lord;G.n[v].vasT=G.turn;setRel(v,lord,70);log(`${NAT()[v].name} wird Vasall von ${NAT()[lord].name}.`,'dipl')}
+function annexAll(v,lord){if(lord===G.player){PR.st.annex++;saveProfile()}G.own.forEach((o,i)=>{if(o===v){G.own[i]=lord}});eliminate(v,lord)}
+function transferHex(i,to){const from=G.own[i];G.own[i]=to;G.fort[i]=Math.max(0,G.fort[i]-1);
+  if(from&&G.wars[key(from,to)]){const w=G.wars[key(from,to)];if(to<from)w.ca++;else w.cb++}
+  if(from&&cnt(from)===0){eliminate(from,to);return 'gone'}
+  if(from&&G.n[from].cap===i){ // Hauptstadt gefallen
+    const rest=hexesOf(from);G.n[from].cap=rest.length?rest.reduce((b,h)=>MAP().hex[h].nb.filter(j=>G.own[j]===from).length>MAP().hex[b].nb.filter(j=>G.own[j]===from).length?h:b,rest[0]):null;
+    return 'cap'}
+  return 'ok'}
+const canAnnex=(t,by)=>cnt(t)<=Math.max(8,Math.round(cnt(by)*.5));
+function cede(t,by,n){let k=0;for(let pass=0;pass<n&&k<n;pass++){const b=hexesOf(t).filter(i=>MAP().hex[i].nb.some(j=>G.own[j]===by)&&i!==G.n[t].cap);if(!b.length)break;G.own[b[0]]=by;k++}return k}
+function capitulate(loser,winner){
+  const nat=NAT();log(`${nat[loser].name} kapituliert vor ${nat[winner].name}!`,'big');
+  if(winner===G.player){PR.st.caps++;progress('cap');addOrden(10);G.pending.unshift({k:'capit',t:loser});return}
+  if(loser===G.player){makePeace(loser,winner);const m=G.n[loser];m.hp=Math.round(m.hp*.6);m.gold=Math.round(m.gold*.6);G.pending.unshift({k:'lostcap',t:winner});return}
+  if(cnt(loser)<=4&&Math.random()<.6)annexAll(loser,winner);else if(Math.random()<.5)makeVassal(loser,winner);else{cede(loser,winner,3);makePeace(loser,winner)}
+}
+
+/* ---------------- Karten (Kampf) ---------------- */
+const CARDS={
+ salve:{n:'Gewehrsalve',e:1,t:'atk',d:'Schaden 100 %'},
+ bajo:{n:'Bajonettangriff',e:2,t:'atk',d:'Schaden 190 %'},
+ graben:{n:'Eingraben',e:1,t:'dfn',d:'Schild in Höhe von 200 % Verteidigung'},
+ hurra:{n:'Hurra!',e:1,t:'sup',d:'Nächster Angriff +60 %'},
+ sabo:{n:'Sabotage',e:1,t:'sup',d:'Gegner hat nächste Runde 1 Energie weniger'},
+ kav:{n:'Kavalleriesturm',e:2,t:'atk',d:'Schaden 150 %, ignoriert halben Schild'},
+ art:{n:'Artilleriefeuer',e:3,t:'atk',d:'Schaden 240 %, ignoriert Verteidigung'},
+ mg:{n:'MG-Feuer',e:2,t:'atk',d:'3 Treffer mit je 65 %'},
+ med:{n:'Sanitäter',e:2,t:'sup',d:'Heilt 20 % der Lebenspunkte'},
+ zep:{n:'Luftangriff',e:3,t:'atk',d:'Schaden 270 %, ignoriert Schild'},
+};
+const ICON={atk:'<path d="M4 20l9-9M13 11l2-6 4-1-1 4-6 2zM6 14l4 4" stroke="#141414" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+ dfn:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z" fill="#79c8ff" stroke="#141414" stroke-width="2"/>',
+ sup:'<path d="M12 4v16M4 12h16" stroke="#16904f" stroke-width="4" stroke-linecap="round"/>'};
+function deckOf(id){if(!id)return['salve','salve','salve','salve','bajo','bajo','graben','graben'];const d=['salve','salve','salve','bajo','bajo','graben','graben','hurra','sabo'];G.n[id].wpn.forEach(w=>{const c=WPN[w]?.card;if(c)d.push(c,c)});return d}
+function mkUnit(id,hexI,side){const M=MAP();if(!id)return{id:null,name:'Unabhängige',atk:8+(G.mode==='world'?1:0)+Math.floor(G.turn/24),def:5+(G.fort[hexI]||0)*4,hp:55+G.turn,max:55+G.turn,en:3,shield:0,buff:0,sab:0,deck:deckOf(null),hand:[]};
+  const s=stats(id),n=G.n[id];let def=s.def,hp=Math.max(1,Math.round(n.hp));if(side==='def'){def+=3+(G.fort[hexI]||0)*5;if(n.cap===hexI)def+=4;hp=Math.max(hp,Math.round(s.max*.35)+(G.fort[hexI]||0)*15)}
+  return{id,name:NAT()[id].name,atk:s.atk,def,hp,max:s.max,en:3,shield:0,buff:0,sab:0,deck:deckOf(id),hand:[]}}
+function draw(u){const d=u.deck.slice();u.hand=[];for(let i=0;i<4&&d.length;i++)u.hand.push(d.splice(Math.floor(Math.random()*d.length),1)[0])}
+function dmgCalc(u,o,m,opt={}){return Math.max(2,Math.round(u.atk*1.7*m*(1+u.buff)*(opt.r??rnd(.9,1.1))-(opt.noDef?0:o.def*.8)))}
+function applyHit(u,o,raw,opt={}){let d=raw;if(!opt.noShield){const sh=opt.halfShield?Math.floor(o.shield/2):o.shield,ab=Math.min(sh,d);o.shield-=ab;d-=ab}o.hp=Math.max(0,o.hp-d);return d}
+function playCard(B,side,idx){const u=B[side],o=B[side==='att'?'def':'att'],k=u.hand[idx],c=CARDS[k];if(!c||c.e>u.en)return null;u.en-=c.e;u.hand.splice(idx,1);
+  let fx={side,k,dmg:0,heal:0,shd:0};
+  switch(k){
+   case'salve':fx.dmg=applyHit(u,o,dmgCalc(u,o,1));u.buff=0;break;
+   case'bajo':fx.dmg=applyHit(u,o,dmgCalc(u,o,1.9));u.buff=0;break;
+   case'kav':fx.dmg=applyHit(u,o,dmgCalc(u,o,1.5),{halfShield:1});u.buff=0;break;
+   case'art':fx.dmg=applyHit(u,o,dmgCalc(u,o,2.4,{noDef:1}));u.buff=0;break;
+   case'zep':fx.dmg=applyHit(u,o,dmgCalc(u,o,2.7),{noShield:1});u.buff=0;break;
+   case'mg':for(let i=0;i<3;i++)fx.dmg+=applyHit(u,o,dmgCalc(u,o,.65));u.buff=0;break;
+   case'graben':fx.shd=Math.round(u.def*2);u.shield+=fx.shd;break;
+   case'hurra':u.buff+=.6;break;
+   case'sabo':o.sab=1;break;
+   case'med':fx.heal=Math.min(u.max-u.hp,Math.round(u.max*.2));u.hp+=fx.heal;break;
+  }
+  fx.txt=`${u.name}: ${c.n}${fx.dmg?' – '+fx.dmg+' Schaden':''}${fx.heal?' – +'+fx.heal+' Leben':''}${fx.shd?' – Schild '+fx.shd:''}`;
+  B.log.unshift(fx.txt);B.fx=fx;if(o.hp<=0)B.over=side;return fx}
+function cardValue(u,o,k){const c=CARDS[k],shield=o.shield;let v=0;
+  const hit=(m,opt={})=>{let d=dmgCalc(u,o,m,Object.assign({r:1},opt));if(!opt.noShield)d-=opt.halfShield?shield/2:shield;return Math.max(1,d)};
+  switch(k){case'salve':v=hit(1);break;case'bajo':v=hit(1.9);break;case'kav':v=hit(1.5,{halfShield:1});break;case'art':v=hit(2.4,{noDef:1});break;case'zep':v=hit(2.7,{noShield:1});break;case'mg':v=hit(.65)*3;break;
+   case'graben':v=u.shield>0?4:Math.max(4,o.atk*1.7-u.def*.8)*.9;break;case'hurra':v=u.en>=c.e+2&&u.hand.some(x=>CARDS[x].t==='atk'&&x!==k)?u.atk*1.1:1;break;
+   case'sabo':v=8;break;case'med':v=u.hp<u.max*.55?u.max*.2:1;break}
+  if(CARDS[k].t==='atk'&&v>=o.hp)v+=200;return v/c.e}
+function aiPick(u,o){let bi=-1,bv=-1;u.hand.forEach((k,i)=>{if(CARDS[k].e>u.en)return;const v=cardValue(u,o,k);if(v>bv){bv=v;bi=i}});return bi}
+function startRound(B,side){const u=B[side];u.en=3-(u.sab||0);u.sab=0;u.shield=0;draw(u);B.turn=side;if(side==='att')B.round++}
+function newBattle(att,def,hexI,mode){const B={att:mkUnit(att,hexI,'att'),def:mkUnit(def,hexI,'def'),hex:hexI,round:0,log:[],over:null,fx:null,mode,turn:'att',aId:att,dId:def};startRound(B,'att');return B}
+function autoBattle(B){let guard=0;while(!B.over&&guard++<200){const s=B.turn,u=B[s],o=B[s==='att'?'def':'att'];let i;while(!B.over&&(i=aiPick(u,o))>=0)playCard(B,s,i);if(B.over)break;nextSide(B)}return B}
+function nextSide(B){if(B.turn==='att')startRound(B,'def');else{if(B.round>=7){B.over='def';B.log.unshift('Der Angriff bricht nach 7 Runden zusammen – die Verteidiger halten!');return}startRound(B,'att')}}
+function finishBattle(B){
+  const nat=NAT(),win=B.over,att=B.aId,def=B.dId,i=B.hex;
+  if(att)G.n[att].hp=Math.max(1,B.att.hp);if(def)G.n[def].hp=Math.max(1,B.def.hp);
+  const res={win,cap:false,gone:false};
+  if(win==='att'){const r=transferHex(i,att);res.gone=r==='gone';res.cap=r==='cap';
+    if(att===G.player){G.stats.won++;G.stats.conq++;PR.st.wins++;progress('win');progress('conq');unlock(def?G.mode+':'+def:'x:REB');PR.orden+=2;saveProfile()}if(def===G.player)G.stats.lost++;
+    log(`${nat[att].name} erobert ${MAP().hex[i].name}${def?' von '+nat[def].name:''}.`,att===G.player||def===G.player?'war':'info');
+    if(res.cap&&def&&alive(def))capitulate(def,att);}
+  else{if(att===G.player)G.stats.lost++;if(def===G.player){G.stats.won++;PR.st.wins++;progress('win');unlock(G.mode+':'+att);saveProfile()}
+    if(att===G.player||def===G.player)log(`${def?nat[def].name:'Die Unabhängigen'} wehrt den Angriff von ${nat[att].name} auf ${MAP().hex[i].name} ab.`,'war')}
+  return res;
+}
+
+
+/* ================= Meta: Profil, Sammlung, Hüte, Erfolge, Missionen ================= */
+const PKEY='wd_profile_v1';
+function loadProfile(){let p={};try{p=JSON.parse(localStorage.getItem(PKEY))||{}}catch(_){}
+  return Object.assign({orden:0,unl:{},hats:['none'],hat:'none',ach:{},daily:{last:'',streak:0},st:{wins:0,caps:0,annex:0,vas:0,ww:0,hexMax:0,wonEU:0,wonW:0,games:0},dm:null,tut:false,autoDef:false,fast:false},p)}
+let PR=loadProfile();
+function saveProfile(){try{localStorage.setItem(PKEY,JSON.stringify(PR))}catch(_){}}
+function today(o=0){const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function addOrden(n,why){PR.orden+=n;saveProfile();if(why)toast(`+${n} Orden: ${why}`)}
+const ORDEN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8l-2 7h-4z" fill="#e63946" stroke="#141414" stroke-width="1.5"/><circle cx="12" cy="15" r="7" fill="#ffd23f" stroke="#141414" stroke-width="1.8"/><path d="M12 11l1.2 2.6 2.8.3-2.1 1.9.6 2.8L12 17.2l-2.5 1.4.6-2.8-2.1-1.9 2.8-.3z" fill="#fff6c4"/></svg>';
+const RAR=[{n:'Gewöhnlich',en:'Common'},{n:'Selten',en:'Rare'},{n:'Episch',en:'Epic'},{n:'Legendär',en:'Legendary'},{n:'Mythisch',en:'Mythic'}];
+const PERS={
+ adm:{n:'Admiral',d:'Liebt das Meer und große Flotten.',a:'wob',q:['Volle Kraft voraus!','Das Meer gehört den Mutigen.','Kanonen ausrichten!']},
+ dare:{n:'Draufgänger',d:'Greift zuerst an und fragt später.',a:'hop',q:['Angriff ist die beste Verteidigung!','Wer zögert, verliert!','Mehr Kanonen!']},
+ wall:{n:'Bollwerk',d:'Baut Mauern, bevor andere aufwachen.',a:'sway',q:['Hier kommt keiner durch.','Geduld gewinnt Kriege.','Noch eine Festung? Gerne!']},
+ giant:{n:'Riese',d:'Hat mehr Land, als es zählen kann.',a:'slow',q:['Wie groß bin ich eigentlich?','Platz ist genug … bei mir.','Langsam, aber unaufhaltsam.']},
+ small:{n:'Kleiner Held',d:'Klein, aber mit riesigem Herz.',a:'bounce',q:['Unterschätz mich nicht!','Klein ist das neue Groß.','Ich hab auch eine Armee! Irgendwo.']},
+ strat:{n:'Stratege',d:'Plant jeden Zug drei Runden voraus.',a:'tilt',q:['Alles nach Plan.','Interessant … sehr interessant.','Schach ist nichts dagegen.']},
+ myth:{n:'Legende',d:'Man erzählt sich Geschichten über diesen Ball.',a:'spin',q:['Ich bin überall.','Die ganze Welt ist mein Zuhause.','Glänzend, oder?']},
+ rebel:{n:'Freigeist',d:'Gehört niemandem und will es so.',a:'hop',q:['Keine Krone, kein Problem!','Frei sein ist alles.','Kommt doch her!']},
+};
+let COLLC=null;
+function COLL(){if(COLLC)return COLLC;const out=[];
+  ['eu','world'].forEach(m=>{const N=buildNations(m),M=buildMap(m);Object.values(N).forEach(d=>{const h=M.hex.filter(x=>x.o0===d.id).length,p=(d.atk*2+d.def*1.5)*d.hp/100+h*2;
+    const per=h>=25?'giant':h<=2?'small':d.atk>d.def+1?'dare':d.def>d.atk+1?'wall':d.fleet&&d.great?'adm':d.fleet?'adm':'strat';
+    out.push({key:m+':'+d.id,mode:m,id:d.id,name:d.name,flag:d.flag,cap:d.cap,p,h,atk:d.atk,def:d.def,hp:d.hp,per})})});
+  out.sort((a,b)=>b.p-a.p);out.forEach((c,i)=>{const f=i/out.length;c.r=f<.12?3:f<.32?2:f<.6?1:0});
+  out.push({key:'x:REB',mode:'x',name:'Unabhängige',flag:'REB',r:1,per:'rebel',special:'Besiege unabhängige Gebiete in einer Schlacht.'});
+  out.push({key:'x:WORLD',mode:'x',name:'Weltball',flag:'WORLD',r:4,per:'myth',special:'Gewinne eine Kampagne (Gesamtsieg).'});
+  out.push({key:'x:GOLD',mode:'x',name:'Goldball',flag:'GOLD',r:4,per:'myth',special:'Sammle 30 Countryballs.'});
+  return COLLC=out}
+const nUnl=()=>Object.keys(PR.unl).length;
+function unlock(key){if(!key||PR.unl[key])return;const c=COLL().find(x=>x.key===key);if(!c)return;PR.unl[key]=Date.now();saveProfile();toast(`Neuer Countryball: ${c.name} (${RAR[c.r].n})!`);sfx('win');if(nUnl()>=30)unlock('x:GOLD');achCheck()}
+const HATS={
+ none:{n:'Ohne Hut',c:0,svg:()=>''},
+ party:{n:'Partyhut',c:30,svg:()=>'<path d="M10 2L15 -12L20 2Z" fill="#ff6fb5" stroke="#141414" stroke-width="1.2" stroke-linejoin="round"/><path d="M12.2 -3h5.6M13.6 -7.5h2.8" stroke="#ffd23f" stroke-width="1.6"/><circle cx="15" cy="-12.6" r="2" fill="#ffd23f" stroke="#141414" stroke-width="1"/>'},
+ shades:{n:'Sonnenbrille',c:40,svg:ex=>`<rect x="${4.5+ex}" y="9.5" width="11" height="6.5" rx="2.4" fill="#141414"/><rect x="${15.5+ex}" y="9.5" width="11" height="6.5" rx="2.4" fill="#141414"/><path d="M${6+ex} 11h3" stroke="#fff" stroke-width="1" opacity=".7"/>`},
+ top:{n:'Zylinder',c:60,svg:()=>'<rect x="9" y="-11" width="12" height="11" fill="#222" stroke="#141414" stroke-width="1.2"/><rect x="9" y="-4.5" width="12" height="2.5" fill="#e63946"/><rect x="4.5" y="-1" width="21" height="3" rx="1.5" fill="#222" stroke="#141414" stroke-width="1.2"/>'},
+ cap:{n:'Generalsmütze',c:80,svg:()=>'<path d="M4 4Q15 -8 26 4Z" fill="#2c3e66" stroke="#141414" stroke-width="1.3"/><rect x="4.5" y="2.6" width="21" height="3" fill="#c9a227" stroke="#141414" stroke-width="1"/><path d="M5 5.6h20l3 2.4H2z" fill="#141414"/><circle cx="15" cy="0" r="1.6" fill="#ffd23f" stroke="#141414" stroke-width=".8"/>'},
+ helm:{n:'Stahlhelm',c:80,svg:()=>'<path d="M3.5 7.5Q3.5 -4.5 15 -4.5Q26.5 -4.5 26.5 7.5Z" fill="#6b7d5c" stroke="#141414" stroke-width="1.4"/><rect x="2.5" y="6.4" width="25" height="2.6" rx="1.3" fill="#56684a" stroke="#141414" stroke-width="1.1"/>'},
+ mous:{n:'Monokel & Bart',c:90,svg:ex=>`<path d="M${8.5+ex} 21q3.2-3.4 6.5 0q3.3-3.4 6.5 0q-3 3.4-6.5 1.2q-3.4 2.2-6.5-1.2z" fill="#3b2a1a" stroke="#141414" stroke-width=".8"/><circle cx="${19.5+ex}" cy="13" r="5.6" fill="none" stroke="#c9a227" stroke-width="1.4"/><path d="M${25+ex} 14q2 4 0 9" stroke="#c9a227" stroke-width=".8" fill="none"/>`},
+ laurel:{n:'Lorbeerkranz',c:120,svg:()=>{let s='';for(let a=200;a<=340;a+=14){const r=a*Math.PI/180,x=15+Math.cos(r)*14.6,y=15+Math.sin(r)*14.6;s+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="2.6" ry="1.3" transform="rotate(${a+90} ${x.toFixed(1)} ${y.toFixed(1)})" fill="#4caf50" stroke="#141414" stroke-width=".6"/>`}return s}},
+ crown:{n:'Kaiserkrone',c:200,svg:()=>'<path d="M7.5 3L8.5 -6L12 -1L15 -8.5L18 -1L21.5 -6L22.5 3Z" fill="#ffd23f" stroke="#141414" stroke-width="1.3" stroke-linejoin="round"/><circle cx="15" cy="-1.2" r="1.4" fill="#e63946"/><circle cx="10" cy="1" r=".9" fill="#2c6bd8"/><circle cx="20" cy="1" r=".9" fill="#2c6bd8"/>'},
+};
+function buyHat(h){const x=HATS[h];if(!x)return;if(!PR.hats.includes(h)){if(PR.orden<x.c)return toast('Nicht genug Orden.');PR.orden-=x.c;PR.hats.push(h);toast(x.n+' gekauft!');sfx('win')}PR.hat=h;saveProfile();ui.keepScroll=true;render()}
+const ACH=[
+ {id:'w1',n:'Erster Sieg',d:'Gewinne eine Schlacht.',r:10,ok:()=>PR.st.wins>=1},
+ {id:'w25',n:'Kriegsveteran',d:'Gewinne 25 Schlachten.',r:40,ok:()=>PR.st.wins>=25},
+ {id:'w100',n:'Unbesiegbar',d:'Gewinne 100 Schlachten.',r:100,ok:()=>PR.st.wins>=100},
+ {id:'cap',n:'Hauptstadtjäger',d:'Bringe eine Nation zur Kapitulation.',r:20,ok:()=>PR.st.caps>=1},
+ {id:'vas',n:'Königsmacher',d:'Mache eine Nation zum Vasallen.',r:20,ok:()=>PR.st.vas>=1},
+ {id:'ann',n:'Reichsgründer',d:'Annektiere eine Nation.',r:25,ok:()=>PR.st.annex>=1},
+ {id:'ww',n:'Weltkrieg!',d:'Erlebe den Ausbruch eines Weltkriegs.',r:30,ok:()=>PR.st.ww>=1},
+ {id:'h25',n:'Großreich',d:'Kontrolliere 25 Gebiete.',r:30,ok:()=>PR.st.hexMax>=25},
+ {id:'h60',n:'Imperium',d:'Kontrolliere 60 Gebiete.',r:60,ok:()=>PR.st.hexMax>=60},
+ {id:'eu',n:'Herrscher Europas',d:'Gewinne die Kampagne Europa 1890.',r:150,ok:()=>PR.st.wonEU>=1},
+ {id:'wd',n:'Weltherrscher',d:'Gewinne den Weltkrieg-Modus.',r:200,ok:()=>PR.st.wonW>=1},
+ {id:'c15',n:'Sammler',d:'Sammle 15 Countryballs.',r:40,ok:()=>nUnl()>=15},
+ {id:'c40',n:'Ballpedia',d:'Sammle 40 Countryballs.',r:100,ok:()=>nUnl()>=40},
+ {id:'g3',n:'Weltenbummler',d:'Starte 3 Kampagnen.',r:20,ok:()=>PR.st.games>=3},
+ {id:'s7',n:'Treue Seele',d:'Hole dir 7 Tage in Folge die tägliche Belohnung.',r:50,ok:()=>PR.daily.streak>=7},
+];
+function achCheck(){ACH.forEach(a=>{if(!PR.ach[a.id]&&a.ok()){PR.ach[a.id]=Date.now();PR.orden+=a.r;saveProfile();setTimeout(()=>{toast(`Erfolg: ${a.n} (+${a.r} Orden)`);sfx('win')},400)}})}
+const MPOOL=[{k:'win',n:3,t:'Gewinne 3 Schlachten',r:25},{k:'conq',n:5,t:'Erobere 5 Felder',r:30},{k:'turn',n:10,t:'Spiele 10 Runden',r:20},{k:'card',n:20,t:'Spiele 20 Kampfkarten selbst',r:25},{k:'cap',n:1,t:'Bringe eine Nation zur Kapitulation',r:40},{k:'buy',n:2,t:'Kaufe 2 Waffen oder Trainings',r:20}];
+function missions(){const d=today();if(!PR.dm||PR.dm.d!==d){let seed=[...d].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);const pool=MPOOL.slice(),list=[];for(let i=0;i<3;i++){seed=(seed*1103515245+12345)>>>0;list.push(Object.assign({p:0,cl:false},pool.splice(seed%pool.length,1)[0]))}PR.dm={d,list};saveProfile()}return PR.dm.list}
+function progress(k,n=1){missions().forEach(m=>{if(m.k===k&&m.p<m.n){m.p=Math.min(m.n,m.p+n);if(m.p>=m.n)toast('Mission erfüllt: '+m.t+' – Belohnung abholen!')}});saveProfile()}
+function claimMission(i){const m=missions()[i];if(!m||m.cl||m.p<m.n)return;m.cl=true;addOrden(m.r,m.t);sfx('win');ui.keepScroll=true;render()}
+function dailyAvail(){return PR.daily.last!==today()}
+function dailyAmount(){const s=PR.daily.last===today(-1)?PR.daily.streak+1:1;return 15+5*Math.min(s,7)}
+function claimDaily(){if(!dailyAvail())return;const s=PR.daily.last===today(-1)?PR.daily.streak+1:1,n=15+5*Math.min(s,7);PR.daily={last:today(),streak:s};addOrden(n,`Tägliche Belohnung (Tag ${s})`);sfx('win');achCheck();render()}
+
+/* ---- Zufallsereignisse ---- */
+const EVENTS=[
+ {id:'gold',t:'Goldader entdeckt!',m:'h',x:c=>`In ${MAP().hex[c.h].name} wurde Gold gefunden.`,o:[{l:'Schürfen',d:'+60 Gold',f:()=>{G.n[G.player].gold+=60}},{l:'Den Bürgern überlassen',d:'+25 Gold, Leben +10 dauerhaft',f:()=>{const n=G.n[G.player];n.gold+=25;n.max+=10;n.hp+=10}}]},
+ {id:'ind',t:'Industrielle Revolution',m:'h',x:()=>'Überall entstehen Fabriken. Ihre Generäle wittern eine Chance.',o:[{l:'Rüstungsfabriken bauen',c:60,d:'Angriff +2',f:()=>{G.n[G.player].atk+=2}},{l:'Abwarten',d:'Nichts passiert',f:()=>{}}]},
+ {id:'plague',t:'Seuche im Heer',m:'s',x:()=>'Eine Krankheit breitet sich in den Kasernen aus.',o:[{l:'Ärzte bezahlen',c:40,d:'Keine Verluste',f:()=>{}},{l:'Durchhalten',d:'Armee −30 % Leben',f:()=>{const n=G.n[G.player];n.hp=Math.max(1,n.hp*.7)}}]},
+ {id:'vol',t:'Freiwillige melden sich',m:'h',x:()=>'Begeisterte Bürger strömen zu den Fahnen.',o:[{l:'Willkommen!',d:'Leben +15 dauerhaft',f:()=>{const n=G.n[G.player];n.max+=15;n.hp+=15}}]},
+ {id:'spy',t:'Spion enttarnt',m:'a',x:c=>`Ein Agent von ${NAT()[c.t].name} wurde gefasst.`,o:[{l:'Gegen Gold austauschen',d:'+30 Gold, Beziehung +5',f:c=>{G.n[G.player].gold+=30;addRel(G.player,c.t,5)}},{l:'Öffentlich anprangern',d:'Beziehung −20, Verteidigung +1',f:c=>{addRel(G.player,c.t,-20);G.n[G.player].def+=1}}]},
+ {id:'riot',t:'Bauernaufstand',m:'s',x:c=>`In ${MAP().hex[c.h].name} erheben sich die Bauern gegen die Steuern.`,o:[{l:'Steuern senken',c:50,d:'Aufstand beendet',f:()=>{}},{l:'Ignorieren',d:'Das Feld wird unabhängig',f:c=>{if(G.own[c.h]===G.player&&cnt(G.player)>1)G.own[c.h]=null}}]},
+ {id:'ball',t:'Diplomatischer Ball',m:'h',x:()=>'Diplomaten aus aller Welt möchten in Ihrer Hauptstadt tanzen.',o:[{l:'Rauschendes Fest',c:40,d:'Beziehungen zu allen +6',f:()=>{live().forEach(x=>addRel(G.player,x,6))}},{l:'Absagen',d:'Nichts passiert',f:()=>{}}]},
+ {id:'tech',t:'Geniale Erfindung',m:'n',x:()=>'Ein Tüftler präsentiert eine neue Schutzausrüstung.',o:[{l:'Patent kaufen',c:70,d:'Verteidigung +2',f:()=>{G.n[G.player].def+=2}},{l:'Ablehnen',d:'Nichts passiert',f:()=>{}}]},
+];
+function rollEvent(){if(Math.random()>.16||G.over)return;const own=hexesOf(G.player).filter(i=>i!==G.n[G.player].cap),others=live().filter(x=>x!==G.player);
+  const pool=EVENTS.filter(e=>e.id!=='riot'||own.length>=8);const e=pick(pool);const c={h:own.length?pick(own):G.n[G.player].cap,t:others.length?pick(others):null};if(e.id==='spy'&&!c.t)return;G.pending.push({k:'event',e:e.id,c})}
+
+/* ---------------- Rundenablauf ---------------- */
+function startTurn(first){
+  const p=G.n[G.player],s=stats(G.player);
+  if(!first){
+    live().forEach(id=>{const n=G.n[id],st=stats(id);n.gold+=income(id)-(id===G.player?0:0);const peace=!enemies(id).length;n.hp=Math.min(st.max,n.hp+st.max*(peace?.3:.16))});
+  }
+  G.ap=s.ap;
+}
+function endTurn(){
+  if(!G||G.over||G.pending.length||ui.battle)return;
+  aiPhase();
+  G.turn++;
+  startTurn(false);
+  progress('turn');rollEvent();
+  checkGoals();
+  if(G.autosave)autoSave();
+  render();
+  sfx('next');
+  nextPending();
+}
+function aiPhase(){
+  const nat=NAT(),D=DIFF[G.diff];let onPlayer=0;const maxOnPlayer=G.diff==='hard'?2:G.diff==='easy'?1:Math.random()<.5?1:2;
+  live().forEach(id=>{if(id===G.player||!alive(id))return;const n=G.n[id],s=stats(id);
+    // Einkäufe
+    if(n.hp<s.max*.55&&n.gold>=healCost(id)&&Math.random()<.7){n.gold-=healCost(id);n.hp=s.max}
+    if(n.gold>90&&Math.random()<.4){const w=WEAPONS.filter(w=>!n.wpn.includes(w.id)&&w.c<=n.gold-30);if(w.length&&Math.random()<.5){const x=pick(w);n.gold-=x.c;n.wpn.push(x.id)}else{const k=pick(['a','d','h']),c=trainCost(id,k);if(n.gold>=c){n.gold-=c;if(k==='a'){n.atk++;n.trA++}else if(k==='d'){n.def++;n.trD++}else{n.max+=10;n.hp+=10;n.trH++}}}}
+    // Kriegserklärungen
+    if(!n.lord&&!enemies(id).length&&Math.random()<.05*D.ai){const nb=neighborsOf(id).filter(x=>!allied(id,x)&&G.n[x].lord!==id&&G.n[id].lord!==x&&rel(id,x)<-15&&power(x)<power(id)*1.15);
+      if(nb.length&&G.turn<8)nb.splice(0,nb.length,...nb.filter(x=>x!==G.player));
+      if(nb.length){const t=nb.sort((a,b)=>rel(id,a)-rel(id,b))[0];declareWar(id,t);if(t===G.player)G.pending.push({k:'declared',t:id})}}
+    // Frieden zwischen KI
+    enemies(id).forEach(e=>{if(e===G.player)return;const w=G.wars[key(id,e)];if(w&&G.turn-w.t>10&&Math.random()<.07)makePeace(id,e)});
+    // Angriffe
+    const tries=nat[id].great?2:1;
+    for(let k=0;k<tries;k++){if(n.hp<stats(id).max*.35)break;
+      const tg=targetsOf(id).filter(i=>{const o=G.own[i];if(o===G.player&&(onPlayer>=maxOnPlayer||n.hp<stats(id).max*.5))return false;return o?atWar(id,o):Math.random()<.35});if(!tg.length)break;
+      const i=tg.sort((a,b)=>(G.own[a]===G.player?-1:0)+(G.fort[a]-G.fort[b])*.5+Math.random()-.5)[0],def=G.own[i];
+      if(def===G.player){onPlayer++;G.pending.push({k:'defend',a:id,hex:i});continue}
+      const B=autoBattle(newBattle(id,def,i,'auto'));finishBattle(B)}
+    // Bündnisanfragen an den Spieler
+    if(!atWar(id,G.player)&&!allied(id,G.player)&&rel(id,G.player)>55&&Math.random()<.03)G.pending.push({k:'allyreq',t:id});
+    // Friedensangebot an den Spieler
+    if(atWar(id,G.player)){const w=G.wars[key(id,G.player)];const lost=id<G.player?w.cb:w.ca;if(G.turn-w.t>6&&(lost>=3||n.hp<s.max*.3)&&Math.random()<.18)G.pending.push({k:'peaceoffer',t:id})}
+    // Beziehungen driften
+    if(Math.random()<.3){const o=pick(live());if(o!==id)addRel(id,o,rnd(-4,4))}
+  });
+  // Vasallen-Unabhängigkeit
+  live().forEach(v=>{const l=G.n[v].lord;if(l&&power(v)>power(l)*1.2&&Math.random()<.05){G.n[v].lord=null;log(`${nat[v].name} erklärt die Unabhängigkeit von ${nat[l].name}!`,'dipl')}});
+}
+function checkGoals(){
+  if(!alive(G.player)){G.over={type:'lose'};G.pending=[];return}
+  const total=G.own.length,me=cnt(G.player);
+  G.goals.forEach(g=>{if(g.done)return;
+    if(g.k==='cap'&&(G.own[MAP().capOf[g.t]]===G.player||G.n[g.t].lord===G.player||!alive(g.t)))g.done=G.turn;
+    if(g.k==='hex'&&me>=g.n)g.done=G.turn;
+    if(g.k==='friends'&&vassals(G.player).length>=g.n)g.done=G.turn;
+    if(g.k==='world'&&(me+vassals(G.player).reduce((a,v)=>a+cnt(v),0)*.5)/total>=g.n)g.done=G.turn;
+    if(g.done){log('Ziel erfüllt: '+g.txt,'big');toast('Ziel erfüllt: '+g.txt);sfx('win')}});
+  PR.st.hexMax=Math.max(PR.st.hexMax,me);
+  if(G.goals.find(g=>g.k==='world').done&&!G.over&&!G.wonOnce){G.wonOnce=1;G.over={type:'win'};if(G.mode==='eu')PR.st.wonEU++;else PR.st.wonW++;addOrden(G.mode==='eu'?60:80);unlock('x:WORLD')}
+  saveProfile();achCheck();
+}
+
+/* ---------------- Spieleraktionen ---------------- */
+function playerAttack(i){
+  if(!attackable(i)||G.ap<1)return;const n=G.n[G.player];if(n.hp<stats(G.player).max*.2)return toast('Ihre Armee ist zu geschwächt. Heilen Sie sie zuerst!');
+  G.ap--;ui.battle=newBattle(G.player,G.own[i],i,'att');ui.battle.side='att';ui.battle.say=pick(QUOTES.att);sfx('war');render();
+}
+function buy(k,arg){const id=G.player,n=G.n[id];if(!G)return;
+  if(k==='wpn'){const w=WPN[arg];if(!w||n.wpn.includes(arg)||n.gold<w.c)return;n.gold-=w.c;n.wpn.push(arg);if(w.hp)n.hp+=w.hp;toast(w.n+' gekauft!')}
+  else if(k==='train'){const c=trainCost(id,arg);if(n.gold<c)return;n.gold-=c;if(arg==='a'){n.atk++;n.trA++}else if(arg==='d'){n.def++;n.trD++}else{n.max+=10;n.hp+=10;n.trH++}toast('Training abgeschlossen!')}
+  else if(k==='heal'){const c=healCost(id);if(n.gold<c||c<=0)return;n.gold-=c;n.hp=stats(id).max;toast('Armee wieder bei voller Stärke!')}
+  else if(k==='fort'){const c=fortCost(id);if(G.own[arg]!==id||n.gold<c||G.fort[arg]>=3)return;n.gold-=c;G.fort[arg]++;toast('Festung ausgebaut!')}
+  if(k==='wpn'||k==='train')progress('buy');
+  sfx('ok');ui.keepScroll=true;render();
+}
+const DIPLO=[
+ {id:'gift',l:'Geschenk (50 Gold)',ok:t=>!atWar(G.player,t)&&G.n[G.player].gold>=50},
+ {id:'ally',l:'Bündnis anfragen',ok:t=>!atWar(G.player,t)&&!allied(G.player,t)&&!G.n[t].lord&&rel(G.player,t)>=35},
+ {id:'unally',l:'Bündnis auflösen',ok:t=>allied(G.player,t)},
+ {id:'war',l:'Krieg erklären',ok:t=>!atWar(G.player,t)&&G.n[t].lord!==G.player&&G.n[G.player].lord!==t,war:1},
+ {id:'peace',l:'Frieden anbieten',ok:t=>atWar(G.player,t)},
+ {id:'vassal',l:'Unterwerfung fordern',ok:t=>atWar(G.player,t)},
+ {id:'annex',l:'Vasall annektieren',ok:t=>G.n[t].lord===G.player&&G.turn-G.n[t].vasT>=6&&G.n[G.player].gold>=cnt(t)*15&&canAnnex(t,G.player)},
+ {id:'free',l:'Vasall freilassen',ok:t=>G.n[t].lord===G.player},
+];
+function diplo(a,t){const me=G.player,nat=NAT(),n=G.n[me];const d=DIPLO.find(x=>x.id===a);if(!d||!d.ok(t))return;
+  switch(a){
+   case'gift':n.gold-=50;addRel(me,t,14);toast(nat[t].name+' freut sich über Ihr Geschenk.');break;
+   case'ally':{const ch=clamp((rel(me,t)-25)/70+(power(me)>power(t)?.1:0),.05,.95);if(Math.random()<ch){G.allies[key(me,t)]=1;addRel(me,t,8);log(`Bündnis mit ${nat[t].name} geschlossen!`,'dipl');toast('Bündnis mit '+nat[t].name+'!');ui.say={t,txt:pick(QUOTES.ally)}}else{addRel(me,t,-3);toast(nat[t].name+' lehnt ab ('+Math.round(ch*100)+' % Chance).')}break}
+   case'unally':delete G.allies[key(me,t)];addRel(me,t,-30);log(`Bündnis mit ${nat[t].name} aufgelöst.`,'dipl');break;
+   case'war':declareWar(me,t);ui.say={t,txt:pick(QUOTES.war)};sfx('war');break;
+   case'peace':{const w=G.wars[key(me,t)],mine=me<t?w.ca:w.cb,theirs=me<t?w.cb:w.ca;const ch=clamp(.25+(mine-theirs)*.08+(G.n[t].hp<stats(t).max*.4?.2:0)+(G.turn-w.t>12?.15:0),.05,.95);
+     if(Math.random()<ch){makePeace(me,t);toast('Frieden mit '+nat[t].name+'.')}else toast(nat[t].name+' lehnt ab ('+Math.round(ch*100)+' % Chance).');break}
+   case'vassal':{const lossF=1-cnt(t)/Math.max(1,G.n[t].start);const ch=clamp(lossF*.9+(G.n[t].hp<stats(t).max*.3?.2:0)-(power(t)>power(me)?.3:0),0,.9);
+     if(Math.random()<ch){makeVassal(t,me);toast(nat[t].name+' unterwirft sich!');sfx('win')}else toast(nat[t].name+' denkt nicht daran ('+Math.round(ch*100)+' % Chance).');break}
+   case'annex':n.gold-=cnt(t)*15;annexAll(t,me);toast(nat[t].name+' ist jetzt Teil Ihres Reiches!');sfx('win');break;
+   case'free':G.n[t].lord=null;addRel(me,t,30);log(`${nat[t].name} wird in die Unabhängigkeit entlassen.`,'dipl');break;
+  }
+  checkGoals();ui.keepScroll=true;render();nextPending();
+}
+const QUOTES={
+ att:['Vorwärts, für Ruhm und Ehre!','Dieses Land wird unseres!','Zum Angriff!','Heute schreiben wir Geschichte!'],
+ def:['Hier kommt keiner durch!','Verteidigt die Heimat!','Nicht einen Schritt zurück!','Ihr werdet es bereuen!'],
+ win:['Sieg! Hurra!','Ha! Zu einfach.','Die Karte wird schöner.'],
+ lose:['Rückzug! Rückzug!','Das war nur ein Aufwärmen …','Nächstes Mal!'],
+ war:['Dann eben Krieg! Du wirst sehen!','Das wirst du bereuen!','Endlich! Ich habe darauf gewartet.'],
+ ally:['Freunde für immer! Na ja, für eine Weile.','Zusammen sind wir unbesiegbar!'],
+};
+
+/* ---------------- Ereignis-Warteschlange ---------------- */
+function nextPending(){if(G.over||ui.battle||ui.modal)return;while(G.pending.length){const p=G.pending[0];
+  if(p.k==='defend'&&(!alive(p.a)||G.own[p.hex]!==G.player||!atWar(p.a,G.player))){G.pending.shift();continue}
+  if(p.k==='defend'&&PR.autoDef){G.pending.shift();const B=autoBattle(newBattle(p.a,G.player,p.hex,'auto'));finishBattle(B);toast(B.over==='def'?`${MAP().hex[p.hex].name} gegen ${NAT()[p.a].name} gehalten!`:`${MAP().hex[p.hex].name} an ${NAT()[p.a].name} verloren!`);checkGoals();render();continue}
+  if((p.k==='allyreq'||p.k==='peaceoffer'||p.k==='declared')&&!alive(p.t)){G.pending.shift();continue}
+  if(p.k==='callally'&&(!alive(p.ally)||!alive(p.foe)||atWar(G.player,p.foe))){G.pending.shift();continue}
+  if(p.k==='capit'&&!alive(p.t)){G.pending.shift();continue}
+  if(p.k==='event'&&!EVENTS.find(e=>e.id===p.e)){G.pending.shift();continue}
+  ui.modal=p;render();if(p.k==='defend'||p.k==='declared')sfx('alarm');return}}
+function resolveModal(opt){const p=ui.modal;if(!p)return;G.pending.shift();ui.modal=null;const nat=NAT();
+  switch(p.k){
+   case'defend':if(opt==='fight'){ui.battle=newBattle(p.a,G.player,p.hex,'def');ui.battle.side='def';ui.battle.say=pick(QUOTES.def);sfx('war');
+       render();enemyStep();return}
+     {const B=autoBattle(newBattle(p.a,G.player,p.hex,'auto'));const r=finishBattle(B);toast(B.over==='def'?'Verteidigung erfolgreich!':MAP().hex[p.hex].name+' ist gefallen!')}break;
+   case'allyreq':if(opt==='yes'){G.allies[key(G.player,p.t)]=1;log(`Bündnis mit ${nat[p.t].name} geschlossen!`,'dipl')}else addRel(G.player,p.t,-8);break;
+   case'peaceoffer':if(opt==='yes'){makePeace(G.player,p.t);G.n[G.player].gold+=40}break;
+   case'callally':if(opt==='yes'){declareWar(G.player,p.foe,2);addRel(G.player,p.ally,15)}else{addRel(G.player,p.ally,-35);if(Math.random()<.5){delete G.allies[key(G.player,p.ally)];log(`${nat[p.ally].name} löst das Bündnis enttäuscht auf.`,'dipl')}}break;
+   case'capit':if(opt==='annex'&&canAnnex(p.t,G.player)){annexAll(p.t,G.player);sfx('win')}else if(opt==='vassal'){makeVassal(p.t,G.player)}else{const k=cede(p.t,G.player,6);makePeace(G.player,p.t);G.n[G.player].gold+=Math.round(income(p.t)*2);toast(`${k} Gebiete abgetreten und Reparationen erhalten.`)}break;
+   case'event':{const e=EVENTS.find(x=>x.id===p.e),o=e&&e.o[+opt];if(o){if(o.c){if(G.n[G.player].gold<o.c){toast('Nicht genug Gold.');G.pending.unshift(p);ui.modal=null;render();nextPending();return}G.n[G.player].gold-=o.c}o.f(p.c||{});log(e.t+': '+o.l,'info')}break}
+   case'declared':case'lostcap':break;
+  }
+  checkGoals();if(G.autosave)autoSave();render();nextPending();
+}
+
+/* ---------------- Speichern ---------------- */
+function store(){try{return JSON.parse(localStorage.getItem(SAVE_KEY))||{}}catch(e){return{}}}
+function writeStore(o){try{localStorage.setItem(SAVE_KEY,JSON.stringify(o));return true}catch(e){toast('Speichern nicht möglich (Browser-Speicher blockiert oder voll).');return false}}
+function meta(){return{mode:G.mode,player:G.player,date:dateStr(G.turn),t:Date.now(),over:!!G.over,hex:cnt(G.player)}}
+function autoSave(){const o=store();o['auto_'+G.mode+'_'+G.player]={meta:meta(),data:G};const au=Object.keys(o).filter(k=>k.startsWith('auto_')).sort((a,b)=>o[b].meta.t-o[a].meta.t);au.slice(6).forEach(k=>delete o[k]);if(writeStore(o))G.saved=Date.now()}
+function saveSlot(n){const o=store();o['slot_'+n]={meta:meta(),data:G};if(writeStore(o))toast('Gespeichert in Slot '+n+'.');render()}
+function loadKey(k){const o=store();if(!o[k])return;G=JSON.parse(JSON.stringify(o[k].data));CUR_MODE=G.mode;ui.screen='game';ui.sel=null;ui.vb=null;ui.battle=null;ui.modal=null;ui.tab='hex';render();toast('Spielstand geladen: '+o[k].meta.date);nextPending()}
+function delKey(k){const o=store();delete o[k];writeStore(o);render()}
+function latest(){const o=store();return Object.keys(o).filter(k=>!o[k].meta.over).sort((a,b)=>o[b].meta.t-o[a].meta.t)[0]||null}
+
+/* ---------------- Sound ---------------- */
+let actx=null;try{ui.sound=localStorage.getItem('wd_sound')!=='0'}catch(_){}
+const SEQ={click:[[660,.04]],ok:[[523,.06],[784,.08]],next:[[392,.05],[523,.05],[659,.07]],alarm:[[880,.09],[0,.04],[880,.09],[0,.04],[660,.14]],win:[[523,.1],[659,.1],[784,.1],[1047,.25]],lose:[[392,.15],[330,.15],[262,.3]],war:[[110,.12],[0,.03],[110,.12],[0,.03],[82,.25]],hit:[[180,.06],[120,.08]],heal:[[660,.06],[880,.08]],shield:[[440,.05],[550,.07]]};
+function sfx(k){if(!ui.sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();let t=actx.currentTime;(SEQ[k]||SEQ.click).forEach(([f,d])=>{if(f){const o=actx.createOscillator(),g=actx.createGain();o.type=k==='war'||k==='hit'?'sawtooth':'triangle';o.frequency.value=f;g.gain.setValueAtTime(k==='war'||k==='hit'?.06:.09,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d)}t+=d})}catch(_){}}
+
+/* ---------------- UI-Hilfen ---------------- */
+let toastT=null;
+function toast(msg){if(!root)return;let t=root.querySelector('.toast');if(!t){t=document.createElement('div');t.className='toast';t.setAttribute('role','status');root.appendChild(t)}t.textContent=msg;clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),3200)}
+function relBar(r){return`<div class="bar" style="position:relative;height:10px"><i style="position:absolute;${r>=0?'left:50%':'right:50%'};width:${Math.abs(r)/2}%;background:${r>=40?'#139a74':r>-30?'#9aa6b2':'#e63946'}"></i></div>`}
+function tags(id){const t=[];if(id===G.player)t.push('<span class="tag me">Sie</span>');if(atWar(G.player,id))t.push('<span class="tag war">Krieg</span>');if(allied(G.player,id))t.push('<span class="tag ally">Bündnis</span>');if(G.n[id]?.lord===G.player)t.push('<span class="tag vas">Ihr Vasall</span>');else if(G.n[id]?.lord)t.push(`<span class="tag vas">Vasall von ${esc(NAT()[G.n[id].lord].name)}</span>`);return t.join(' ')}
+function stars(n){return'★'.repeat(n)+'☆'.repeat(5-n)}
+function diffStars(id){const d=NAT()[id],M=MAP(),c=M.hex.filter(h=>h.o0===id).length;const p=(d.atk*2+d.def*1.5)*d.hp/100+c*2;return clamp(5-Math.round(p/20),1,5)}
+
+/* ---------------- Karte zeichnen ---------------- */
+function mapSVG(opts={}){
+  const M=MAP(),nat=NAT(),vb=opts.vb||ui.vb||[0,0,M.W,M.H];
+  let s=`<svg ${opts.id?`id="${opts.id}"`:''} viewBox="${vb.map(v=>v.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid ${opts.slice?'slice':'meet'}" role="img" aria-label="Karte ${esc(MODES[G?G.mode:CUR_MODE].name)}">`;
+  s+=`<rect x="${-M.W}" y="${-M.H}" width="${M.W*3}" height="${M.H*3}" fill="#5fb0e6"/>`;
+  s+=`<path d="${M.land}" fill="#3a86b8" transform="translate(3 4)"/><path d="${M.land}" fill="#efe2bb" stroke="#141414" stroke-width="2"/><path d="${M.water}" fill="#5fb0e6" stroke="#141414" stroke-width="1.5"/>`;
+  if(!G||opts.plain){ // Vorschau ohne Spielstand
+    const own=M.hex.map(h=>h.o0);s+=M.hex.map((h,i)=>`<polygon points="${h.pts}" fill="${own[i]?nat[own[i]].col:'#cfc6b0'}" stroke="#141414" stroke-opacity=".25" stroke-width="1"/>`).join('');
+    return s+'</svg>'}
+  s+=M.links.map(([a,b])=>`<line x1="${M.hex[a].px}" y1="${M.hex[a].py}" x2="${M.hex[b].px}" y2="${M.hex[b].py}" stroke="#fff" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>`).join('');
+  const tg=new Set(ui.screen==='game'&&!G.over?targetsOf(G.player):[]);
+  s+=M.hex.map((h,i)=>{const o=G.own[i];let fill=o?nat[o].col:'#cfc6b0';const cl=['hx'];if(tg.has(i)&&G.ap>0)cl.push('tgt');
+    return`<polygon class="${cl.join(' ')}" data-a="hex" data-v="${i}" points="${h.pts}" fill="${fill}" stroke="#141414" stroke-opacity=".22" stroke-width="1"/>`}).join('');
+  // Grenzen
+  let b='';M.hex.forEach((h,i)=>h.nb.forEach(j=>{if(j<i||G.own[i]===G.own[j])return;const mx=(h.px+M.hex[j].px)/2,my=(h.py+M.hex[j].py)/2,dx=M.hex[j].px-h.px,dy=M.hex[j].py-h.py,L=Math.hypot(dx,dy),r=M.s*M.K*.58;
+    b+=`M${(mx-dy/L*r).toFixed(1)} ${(my+dx/L*r).toFixed(1)}L${(mx+dy/L*r).toFixed(1)} ${(my-dx/L*r).toFixed(1)}`}));
+  s+=`<path d="${b}" stroke="#141414" stroke-width="2.6" stroke-linecap="round" fill="none" pointer-events="none"/>`;
+  // Ziele, Festungen, Hauptstädte
+  if(G.ap>0)tg.forEach(i=>{const h=M.hex[i];s+=`<circle cx="${h.px}" cy="${h.py}" r="${M.s*M.K*.38}" fill="none" stroke="#e63946" stroke-width="2.5" stroke-dasharray="4 3" pointer-events="none"/>`});
+  G.fort.forEach((f,i)=>{if(!f)return;const h=M.hex[i];s+=`<g pointer-events="none" transform="translate(${h.px-7} ${h.py-8})"><rect width="14" height="12" fill="#bfc6cf" stroke="#141414" stroke-width="1.5"/><path d="M0 0v-3h3v3M5.5 0v-3h3v3M11 0v-3h3v3" fill="#bfc6cf" stroke="#141414" stroke-width="1.2"/><text x="7" y="10" text-anchor="middle" font-size="8" font-weight="900">${f}</text></g>`});
+  live().forEach(id=>{const c=G.n[id].cap;if(c==null)return;const h=M.hex[c];s+=star(h.px+M.s*M.K*.45,h.py-M.s*M.K*.45,M.s*M.K*.32,'#ffd23f','stroke="#141414" stroke-width="1.4" pointer-events="none"')});
+  if(ui.sel!=null){const h=M.hex[ui.sel];s+=`<polygon points="${h.pts}" fill="none" stroke="#fff" stroke-width="4" pointer-events="none"/><polygon points="${h.pts}" fill="none" stroke="#141414" stroke-width="1.5" stroke-dasharray="5 4" pointer-events="none"/>`}
+  // Countryballs auf ihrem Gebiet
+  live().forEach(id=>{const hs=hexesOf(id);if(!hs.length)return;let ax=0,ay=0;hs.forEach(i=>{ax+=M.hex[i].px;ay+=M.hex[i].py});ax/=hs.length;ay/=hs.length;
+    const bi=hs.reduce((b,i)=>Math.hypot(M.hex[i].px-ax,M.hex[i].py-ay)<Math.hypot(M.hex[b].px-ax,M.hex[b].py-ay)?i:b,hs[0]),h=M.hex[bi];
+    const r=M.s*M.K*(.55+Math.min(1.15,Math.sqrt(hs.length)*.15)),look=id===G.player?0:Math.sign((M.hex[G.n[G.player].cap??bi]?.px??0)-h.px)*.8;
+    s+=`<g class="hx" data-a="hex" data-v="${bi}"><svg x="${h.px-r}" y="${h.py-r}" width="${r*2}" height="${(r*2*36/34).toFixed(1)}" viewBox="-2 -2 34 36" overflow="visible">${ballInner(nat[id].flag,autoMood(id),look,id===G.player?PR.hat:null)}</svg>${hs.length>=3?`<text x="${h.px}" y="${h.py+r+12}" text-anchor="middle" font-size="${Math.max(10,M.s*M.K*.42).toFixed(0)}" font-weight="900" font-family="Nunito,sans-serif" fill="#141414" stroke="#fff" stroke-width="3" style="paint-order:stroke" pointer-events="none">${esc(nat[id].name)}</text>`:''}</g>`});
+  return s+'</svg>';
+}
+function bindMap(){
+  const svg=root.querySelector('#cbmap');if(!svg)return;const M=MAP();if(!ui.vb)ui.vb=[0,0,M.W,M.H];
+  let drag=null,moved=false;
+  const toVB=(dx,dy)=>{const r=svg.getBoundingClientRect();const sc=Math.max(ui.vb[2]/r.width,ui.vb[3]/r.height);return[dx*sc,dy*sc]};
+  svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,vb:ui.vb.slice()};moved=false});
+  svg.addEventListener('pointermove',e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5){moved=true;svg.setPointerCapture(e.pointerId);svg.classList.add('drag')}if(!moved)return;const[dx,dy]=toVB(e.clientX-drag.x,e.clientY-drag.y);ui.vb=[drag.vb[0]-dx,drag.vb[1]-dy,drag.vb[2],drag.vb[3]];svg.setAttribute('viewBox',ui.vb.join(' '))});
+  const end=()=>{drag=null;svg.classList.remove('drag');setTimeout(()=>moved=false,0)};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+  svg.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault()}},true);
+  svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();zoom(e.deltaY<0?.8:1.25,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);svg.setAttribute('viewBox',ui.vb.join(' '))},{passive:false});
+}
+function zoom(f,fx=.5,fy=.5){const M=MAP(),v=ui.vb||[0,0,M.W,M.H],w=clamp(v[2]*f,M.W*.15,M.W*1.2),h=w*v[3]/v[2];ui.vb=[v[0]+(v[2]-w)*fx,v[1]+(v[3]-h)*fy,w,h]}
+function focusHex(i){const M=MAP(),h=M.hex[i],w=M.W*.6,hh=w*M.H/M.W;ui.vb=[h.px-w/2,h.py-hh/2,w,hh]}
+
+/* ---------------- Bildschirme ---------------- */
+function render(){
+  if(!root)return;const sy=window.scrollY;
+  if(ui.screen==='start')root.innerHTML=startScreen();
+  else if(ui.screen==='pick')root.innerHTML=pickScreen();
+  else if(ui.screen==='load')root.innerHTML=loadScreen();
+  else if(ui.screen==='coll')root.innerHTML=collScreen();
+  else root.innerHTML=gameScreen();
+  bindMap();if(ui.keepScroll)window.scrollTo(0,sy);ui.keepScroll=false;
+}
+function startScreen(){
+  CUR_MODE='world';const bg=mapSVG({slice:true,plain:true});CUR_MODE='eu';const l=latest(),o=store(),n=Object.keys(o).length;
+  const line=['GBR','FRA','DEK','AUH','RUS','OTT','ITA','ESP','SWN','GRC','ROU'];
+  const nat=buildNations('eu');
+  return`<div class="start"><div class="bg">${bg}</div>
+  <div class="hero"><h1>World <span>Domination</span></h1>
+  <p>Wählen Sie Ihren Countryball, erklären Sie Kriege, schmieden Sie Bündnisse und erobern Sie Feld für Feld. In Kartenschlachten entscheiden Angriff, Verteidigung und gute Taktik über das Schicksal der Nationen.</p>
+  <div class="menu">
+   ${l?`<button class="mode pri" data-a="continue"><b>Fortsetzen</b><small>${esc(o[l].meta.date)} · ${esc(buildNations(o[l].meta.mode)[o[l].meta.player].name)}</small></button>`:''}
+   <button class="mode ${l?'':'pri'}" data-a="newmode" data-v="eu"><b>Europa 1890</b><small>Kampagne mit 18 historischen Mächten</small></button>
+   <button class="mode" data-a="newmode" data-v="world"><b>Weltkrieg</b><small>36 Nationen, die ganze Welt als Schlachtfeld</small></button>
+   <button class="mode" data-a="screen" data-v="load" ${n?'':'disabled'}><b>Laden</b><small>${n} Spielstände</small></button>
+   <button class="mode" data-a="coll" data-v="balls"><b>Sammlung</b><small>${nUnl()} / ${COLL().length} Countryballs · Hüte · Erfolge</small></button>
+  </div>
+  <div class="daily">${ballSVG('GOLD',44,dailyAvail()?'h':'n',0,'Goldball')}<div style="flex:1;min-width:180px"><b>Tägliche Belohnung</b><br><small class="muted">${dailyAvail()?`Heute: +${dailyAmount()} Orden · Serie ${PR.daily.last===today(-1)?PR.daily.streak+1:1} Tage`:`Abgeholt! Serie: ${PR.daily.streak} Tage. Morgen gibt es mehr.`}</small></div><span class="orden">${ORDEN}${PR.orden}</span>${dailyAvail()?'<button class="btn pri" data-a="daily">Abholen</button>':''}<button class="btn sm" data-a="coll" data-v="miss">Missionen</button></div></div>
+  <div class="lineup">${line.map((id,i)=>ballSVG(nat[id].flag,[64,76,100,80,104,84,70,72,66,60,62][i],['h','n','a','h','n','s','h','n','h','n','s'][i],i<5?.8:-.8,nat[id].name)).join('')}</div>
+  <div class="foot">Rundenbasierte Countryball-Strategie · 1 Runde = 1 Monat · Spielstände werden in diesem Browser gespeichert</div></div>`;
+}
+function pickScreen(){
+  CUR_MODE=ui.mode;const nat=NAT(),M=MAP(),id=ui.pickN in nat?ui.pickN:Object.keys(nat)[0];ui.pickN=id;const d=nat[id],c=M.hex.filter(h=>h.o0===id).length;
+  const list=Object.values(nat).sort((a,b)=>M.hex.filter(h=>h.o0===b.id).length-M.hex.filter(h=>h.o0===a.id).length);
+  return`<div class="pick"><button class="btn sm" data-a="screen" data-v="start">← Hauptmenü</button>
+  <h2 class="ttl" style="margin-top:12px">${MODES[ui.mode].name}: Wähle deinen Ball</h2>
+  <div class="pickGrid"><div class="natGrid">${list.map(n=>`<button class="nat ${n.id===id?'sel':''}" data-a="pickn" data-v="${n.id}">${ballSVG(n.flag,58,n.id===id?'h':'n',0,n.name)}<b>${esc(n.name)}</b><small>${M.hex.filter(h=>h.o0===n.id).length} Gebiete</small><span class="stars" title="Schwierigkeit">${stars(diffStars(n.id))}</span></button>`).join('')}</div>
+  <div class="card"><div class="row" style="align-items:flex-end">${ballSVG(d.flag,110,'h',.6,d.name)}<div><h3 style="font-size:30px">${esc(d.name)}</h3><span class="muted">Hauptstadt ${esc(d.cap)}</span></div></div>
+   <dl class="kv" style="margin-top:12px"><dt>Gebiete</dt><dd>${c}</dd><dt>Angriff</dt><dd>${d.atk}</dd><dt>Verteidigung</dt><dd>${d.def}</dd><dt>Armee (Leben)</dt><dd>${d.hp}</dd><dt>Startgold</dt><dd>${d.gold}</dd><dt>Kriegsflotte</dt><dd>${d.fleet?'Ja':'Nein'}</dd><dt>Großmacht</dt><dd>${d.great?'Ja':'Nein'}</dd><dt>Schwierigkeit</dt><dd class="stars">${stars(diffStars(id))}</dd></dl>
+   <h4 style="font-size:18px;margin:14px 0 8px">Schwierigkeitsgrad</h4><div class="seg">${Object.entries(DIFF).map(([k,v])=>`<button class="${ui.diff===k?'on':''}" data-a="diff" data-v="${k}">${v.l}</button>`).join('')}</div>
+   <button class="btn pri big" style="width:100%;margin-top:18px" data-a="startgame">Los geht's!</button></div></div>
+  <div class="card" style="margin-top:16px;padding:8px"><div style="height:340px;border-radius:12px;overflow:hidden">${mapSVG({plain:true})}</div></div></div>`;
+}
+function loadScreen(){const o=store(),ks=Object.keys(o).sort((a,b)=>o[b].meta.t-o[a].meta.t);
+  return`<div class="pick"><button class="btn sm" data-a="screen" data-v="start">← Hauptmenü</button><h2 class="ttl" style="margin:12px 0">Spielstand laden</h2><div class="card">${saveList(ks,o)}</div></div>`}
+function saveList(ks,o){if(!ks.length)return'<p class="muted">Noch keine Spielstände.</p>';
+  return ks.map(k=>{const m=o[k].meta,n=buildNations(m.mode)[m.player];return`<div class="row" style="padding:8px 0;border-bottom:2px solid #edf1f6">${ballSVG(n.flag,40,'n',0,n.name)}<div style="flex:1;min-width:160px"><b>${esc(n.name)}</b> <span class="tag">${k.startsWith('auto_')?'Autosave':'Slot '+k.split('_')[1]}</span>${m.over?' <span class="tag">beendet</span>':''}<br><small class="muted">${esc(MODES[m.mode].name)} · ${esc(m.date)} · ${m.hex} Gebiete · ${new Date(m.t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}</small></div><button class="btn sm ok" data-a="load" data-v="${k}">Laden</button><button class="btn sm" data-a="del" data-v="${k}">Löschen</button></div>`}).join('')}
+
+function gameScreen(){
+  const me=G.player,n=G.n[me],s=stats(me),nat=NAT();
+  const tabs=[['hex','Gebiet'],['army','Armee'],['dipl','Politik'],['goals','Ziele'],['log','Chronik'],['menu','Menü']];
+  const P={hex:pHex,army:pArmy,dipl:pDipl,goals:pGoals,log:pLog,menu:pMenu};
+  return`<div class="game"><header class="top">${ball(me,46,enemies(me).length?'a':'n')}<div><div class="nm">${esc(nat[me].name)}</div><div class="dt">${dateStr(G.turn)} · ${MODES[G.mode].name}</div></div>
+   <div class="chip"><small>Gold</small><b>${de(n.gold)} <span class="good" style="font-size:13px">+${income(me)}</span></b></div>
+   <div class="chip"><small>Gebiete</small><b>${cnt(me)}</b></div>
+   <div class="chip"><small>Armee ${de(n.hp)}/${de(s.max)}</small><div class="bar hpbar"><i style="width:${n.hp/s.max*100}%;background:${n.hp<s.max*.3?'#e63946':'#139a74'}"></i></div></div>
+   <div class="chip"><small>Aktionen</small><div class="ap">${Array.from({length:s.ap},(_,i)=>`<i class="${i<G.ap?'on':''}"></i>`).join('')}</div></div>
+   <div class="chip"><small>Kriege</small><b class="${enemies(me).length?'bad':''}">${enemies(me).length}</b></div>
+   <div class="chip"><small>Orden</small><b class="orden">${ORDEN}${PR.orden}</b></div>
+   <span class="sp"></span><button class="btn sm" data-a="fs" aria-label="Vollbild" title="Vollbild">⛶</button><button class="btn sm" data-a="tutstart" aria-label="Hilfe" title="Hilfe">?</button><button class="btn pri big" data-a="endturn" ${G.over&&G.over.type==='lose'?'disabled':''}>Runde beenden »</button></header>
+  <div class="lay"><div class="mapBox">${mapSVG({id:'cbmap'})}<div class="mapCtl"><button data-a="zoom" data-v="in" aria-label="Hineinzoomen">+</button><button data-a="zoom" data-v="out" aria-label="Herauszoomen">−</button><button data-a="zoom" data-v="home" aria-label="Zur Hauptstadt" style="font-size:14px">⌂</button><button data-a="zoom" data-v="reset" aria-label="Ganze Karte" style="font-size:14px">⟲</button></div>
+   <div class="mapHint">${G.ap<1?'Keine Aktionen mehr – beenden Sie die Runde.':targetsOf(G.player).length?'Rot markierte Felder können Sie angreifen. Feld anklicken!':'Keine Ziele in Reichweite. Erklären Sie unter „Politik“ einen Krieg.'}</div></div>
+   <aside class="side"><div class="tabs">${tabs.map(([k,l])=>`<button class="${ui.tab===k?'on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div><div class="card panel">${P[ui.tab]()}</div></aside></div></div>
+  ${ui.battle?battleView():ui.modal?modalView():G.over&&!G.over.seen?overView():ui.tut!=null?tutView():''}`;
+}
+function pHex(){
+  if(ui.sel==null)return`<h3>Gebiet wählen</h3><p class="muted">Klicken Sie auf ein Feld der Karte. Rot umrandete Felder grenzen an Ihr Reich und können angegriffen werden – Unabhängige jederzeit, andere Nationen nur im Krieg.</p><h4>So funktioniert es</h4><p class="muted" style="font-size:14px">Jede Runde haben Sie Aktionspunkte für Angriffe. Gold gibt es pro Gebiet und für Hauptstädte. Wer seine Hauptstadt verliert, kapituliert. Gestrichelte weiße Linien sind Seewege – dafür brauchen Sie eine Kriegsflotte.</p>`;
+  const M=MAP(),h=M.hex[ui.sel],o=G.own[ui.sel],nat=NAT(),me=G.player,i=ui.sel;
+  const isCap=o&&G.n[o].cap===i,can=attackable(i);let act='';
+  if(o===me){act=`<button class="btn" data-a="fort" data-v="${i}" ${G.n[me].gold<fortCost(me)||G.fort[i]>=3?'disabled':''}>Festung ausbauen · ${fortCost(me)} Gold</button>`}
+  else if(can){const st=o?stats(o):null,me_s=stats(me);act=`<div class="card" style="box-shadow:none;background:#fff5f5;padding:12px;margin-top:6px"><b>Kräftevergleich</b><dl class="kv" style="margin-top:6px"><dt>Ihr Angriff</dt><dd>${me_s.atk}</dd><dt>Ihre Armee</dt><dd>${de(G.n[me].hp)}</dd><dt>Gegner Verteidigung</dt><dd>${o?st.def+(G.fort[i]*5)+(isCap?4:0):5+G.fort[i]*4}</dd><dt>Gegner Armee</dt><dd>${o?de(G.n[o].hp):55+G.turn}</dd></dl></div>
+    <button class="btn war big" style="width:100%;margin-top:10px" data-a="attack" data-v="${i}" ${G.ap<1?'disabled':''}>Angreifen!</button>${G.ap<1?'<p class="muted" style="font-size:13px">Keine Aktionspunkte mehr in dieser Runde.</p>':''}`}
+  else if(o&&!atWar(me,o)){act=`<p class="muted">Sie sind nicht im Krieg mit ${esc(nat[o].name)}.</p><button class="btn sm" data-a="godipl" data-v="${o}">Zur Diplomatie</button>`}
+  else act=`<p class="muted">Dieses Feld grenzt nicht an Ihr Reich${!stats(me).fleet&&MAP().hex[i].sea.length?' (oder Sie brauchen eine Kriegsflotte)':''}.</p>`;
+  return`<div class="row">${ball(o,64,undefined,-.6)}<div><h3 style="margin:0">${esc(h.name)}</h3><span class="muted">${o?esc(nat[o].name):'Unabhängiges Gebiet'}</span><div>${o?tags(o):''}</div></div></div>
+  <dl class="kv" style="margin-top:12px"><dt>Hauptstadt</dt><dd>${isCap?'Ja ★':'Nein'}</dd><dt>Festung</dt><dd>${G.fort[i]?'Stufe '+G.fort[i]:'Keine'}</dd>${o&&o!==me?`<dt>Beziehung</dt><dd>${rel(me,o)}</dd><dt>Gebiete</dt><dd>${cnt(o)}</dd>`:''}</dl>
+  <div style="margin-top:12px">${act}</div>`;
+}
+function pArmy(){
+  const me=G.player,n=G.n[me],s=stats(me);
+  return`<h3>Armee</h3><div class="row">${ball(me,70,'a',.6)}<dl class="kv" style="flex:1"><dt>Angriff</dt><dd>${s.atk}</dd><dt>Verteidigung</dt><dd>${s.def}</dd><dt>Leben</dt><dd>${de(n.hp)} / ${s.max}</dd><dt>Aktionen</dt><dd>${s.ap} pro Runde</dd><dt>Flotte</dt><dd>${s.fleet?'Ja':'Nein'}</dd></dl></div>
+  <div class="row" style="margin-top:10px"><button class="btn ok" data-a="buy" data-k="heal" ${n.gold<healCost(me)||healCost(me)<=0?'disabled':''}>Armee auffüllen · ${healCost(me)} Gold</button></div>
+  <h4>Training</h4><div class="shop">${[['a','Angriff +1'],['d','Verteidigung +1'],['h','Leben +10']].map(([k,l])=>`<div class="item"><b>${l}</b><small>Stufe ${k==='a'?n.trA:k==='d'?n.trD:n.trH}</small><button class="btn sm" data-a="buy" data-k="train" data-v="${k}" ${n.gold<trainCost(me,k)?'disabled':''}>${trainCost(me,k)} Gold</button></div>`).join('')}</div>
+  <h4>Waffen &amp; Ausrüstung</h4><div class="shop">${WEAPONS.map(w=>{const own=n.wpn.includes(w.id);return`<div class="item ${own?'own':''}"><b>${w.n}</b><small>${w.d}</small>${own?'<span class="tag ally" style="grid-row:1/span 2;grid-column:2">Besitzt</span>':`<button class="btn sm" data-a="buy" data-k="wpn" data-v="${w.id}" ${n.gold<w.c?'disabled':''}>${w.c} Gold</button>`}</div>`}).join('')}</div>
+  <h4>Ihr Kartendeck</h4><p class="muted" style="font-size:14px">${deckOf(me).map(k=>CARDS[k].n).join(' · ')}</p>`;
+}
+function pDipl(){
+  const me=G.player,nat=NAT();const list=live().filter(x=>x!==me).sort((a,b)=>(atWar(me,b)-atWar(me,a))||(rel(me,b)-rel(me,a)));
+  if(!ui.dsel||!alive(ui.dsel)||ui.dsel===me)ui.dsel=list[0];const t=ui.dsel;
+  const detail=t?`<div class="card" style="box-shadow:none;background:#f8fbff;padding:12px;margin-bottom:12px">${ui.say&&ui.say.t===t?`<div style="text-align:right;margin-bottom:12px"><span class="bubble r">${esc(ui.say.txt)}</span></div>`:''}<div class="row">${ball(t,70,undefined,-.8)}<div><h3 style="margin:0;font-size:22px">${esc(nat[t].name)}</h3><div>${tags(t)}</div></div></div>
+   <dl class="kv" style="margin-top:8px"><dt>Beziehung</dt><dd>${rel(me,t)}</dd><dt>Gebiete</dt><dd>${cnt(t)}</dd><dt>Stärke</dt><dd>${de(power(t))} <span class="muted">(Sie ${de(power(me))})</span></dd><dt>Verbündete</dt><dd>${alliesOf(t).map(x=>nat[x].name).join(', ')||'–'}</dd><dt>Kriege</dt><dd>${enemies(t).map(x=>nat[x].name).join(', ')||'–'}</dd></dl>
+   <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${DIPLO.filter(d=>d.ok(t)||['ally','war','gift'].includes(d.id)).map(d=>`<button class="btn sm ${d.war?'war':''}" data-a="diplo" data-k="${d.id}" data-v="${t}" ${d.ok(t)?'':'disabled'}>${d.l}${d.id==='annex'?' · '+cnt(t)*15+' Gold':''}</button>`).join('')}</div></div>`:'';
+  return`<h3>Diplomatie</h3>${detail}<div class="nl">${list.map(x=>`<button class="nrow ${x===t?'sel':''}" data-a="dsel" data-v="${x}">${ball(x,34)}<span><b>${esc(nat[x].name)}</b><br>${tags(x)||`<small class="muted">${cnt(x)} Gebiete</small>`}</span><span>${relBar(rel(me,x))}<small class="muted" style="display:block;text-align:right">${rel(me,x)}</small></span></button>`).join('')}</div>`;
+}
+function pGoals(){return`<h3>Ziele</h3>${G.goals.map(g=>`<div class="goal ${g.done?'done':''}"><i>${g.done?'✓':''}</i><div>${esc(g.txt)}${g.k==='hex'?`<br><small class="muted">${cnt(G.player)} / ${g.n}</small>`:''}${g.k==='world'?`<br><small class="muted">${de((cnt(G.player)+vassals(G.player).reduce((a,v)=>a+cnt(v),0)*.5)/G.own.length*100,1)} % von ${de(g.n*100)} % (Vasallen zählen zur Hälfte)</small>`:''}${g.done?`<br><small class="good">Erfüllt ${dateStr(g.done)}</small>`:''}</div></div>`).join('')}
+  <h4>Bilanz</h4><dl class="kv"><dt>Gewonnene Schlachten</dt><dd>${G.stats.won}</dd><dt>Verlorene Schlachten</dt><dd>${G.stats.lost}</dd><dt>Eroberte Felder</dt><dd>${G.stats.conq}</dd><dt>Vasallen</dt><dd>${vassals(G.player).length}</dd></dl>`}
+function pLog(){return`<h3>Chronik</h3><div class="log">${G.log.slice(0,80).map(l=>`<div><time>${MONTHS[l.t%12].slice(0,3)} ${MODES[G.mode].year+Math.floor(l.t/12)}</time><span class="${l.c==='war'?'bad':l.c==='big'?'good':''}">${esc(l.txt)}</span></div>`).join('')}</div>`}
+function pMenu(){const o=store(),ks=Object.keys(o).sort((a,b)=>o[b].meta.t-o[a].meta.t);
+  return`<h3>Menü</h3><div class="row">${[1,2,3].map(i=>`<button class="btn sm" data-a="saveslot" data-v="${i}">Slot ${i}${o['slot_'+i]?' ✓':''}</button>`).join('')}</div>
+  <label class="row" style="margin-top:12px;cursor:pointer"><input type="checkbox" data-in="autosave" ${G.autosave?'checked':''} style="width:22px;height:22px;accent-color:#e63946"> Automatisch speichern</label>
+  <label class="row" style="margin-top:6px;cursor:pointer"><input type="checkbox" data-in="sound" ${ui.sound?'checked':''} style="width:22px;height:22px;accent-color:#e63946"> Soundeffekte</label>
+  <label class="row" style="margin-top:6px;cursor:pointer"><input type="checkbox" data-in="autodef" ${PR.autoDef?'checked':''} style="width:22px;height:22px;accent-color:#e63946"> Verteidigungen automatisch ausfechten</label>
+  <label class="row" style="margin-top:6px;cursor:pointer"><input type="checkbox" data-in="fast" ${PR.fast?'checked':''} style="width:22px;height:22px;accent-color:#e63946"> Schnelle Kampfanimationen</label>
+  <div class="row" style="margin-top:12px"><button class="btn" data-a="coll" data-v="balls">Sammlung</button><button class="btn" data-a="tutstart">Anleitung</button><button class="btn" data-a="screen" data-v="start">Hauptmenü</button></div>
+  <h4>Spielstände</h4>${saveList(ks,o)}`}
+
+
+/* ---- Sammlung ---- */
+function collScreen(){
+  const tab=ui.ctab||'balls',back=G&&ui.from==='game';
+  const head=`<div class="row"><button class="btn sm" data-a="collback">← ${back?'Zurück zum Spiel':'Hauptmenü'}</button><span class="sp"></span><span class="orden" style="font-size:20px">${ORDEN}${PR.orden} Orden</span></div>
+   <h2 class="ttl" style="margin-top:12px">Sammlung</h2><div class="ctabs">${[['balls',`Countryballs ${nUnl()}/${COLL().length}`],['hats','Hüte'],['ach',`Erfolge ${Object.keys(PR.ach).length}/${ACH.length}`],['miss','Missionen']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="ctab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  let body='';
+  if(tab==='balls'){const f=ui.cfil||'all';const list=COLL().filter(c=>f==='all'||String(c.r)===f||c.mode===f).sort((a,b)=>(!!PR.unl[b.key]-!!PR.unl[a.key])||(b.r-a.r));
+    body=`<div class="seg" style="margin-bottom:12px">${[['all','Alle'],['eu','Europa 1890'],['world','Welt'],['4','Mythisch'],['3','Legendär'],['2','Episch'],['1','Selten'],['0','Gewöhnlich']].map(([k,l])=>`<button class="${f===k?'on':''}" data-a="cfil" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="cgrid">${list.map(c=>{const u=PR.unl[c.key];return`<button class="cb ${u?'':'lock'} rr${c.r}" data-a="cdet" data-v="${c.key}">${u?`<span class="a-${PERS[c.per].a}" style="display:inline-block">${ballSVG(c.flag,70,'n',0,c.name)}</span>`:`<svg width="70" height="74" viewBox="-2 -2 34 36" aria-label="Gesperrt"><ellipse cx="15" cy="32" rx="11" ry="2.2" fill="rgba(0,0,0,.2)"/><circle cx="15" cy="15" r="15" fill="#5b6672" stroke="#141414" stroke-width="1.7"/><text x="15" y="21" text-anchor="middle" font-size="16" font-family="Luckiest Guy,Impact" fill="#fff">?</text></svg>`}<b>${u?esc(c.name):'???'}</b><span class="rt r${c.r}">${RAR[c.r].n}</span><small class="muted">${c.mode==='eu'?'Europa 1890':c.mode==='world'?'Welt':'Spezial'}</small></button>`}).join('')}</div>`}
+  else if(tab==='hats'){const me=ui.collBall||'eu:DEK',c=COLL().find(x=>x.key===me)||COLL()[0];
+    body=`<div class="card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><span class="a-bounce" style="display:inline-block">${ballSVG(c.flag,120,'h',0,c.name,PR.hat)}</span><div><h3 style="font-size:26px">Dein Look: ${esc(HATS[PR.hat].n)}</h3><p class="muted" style="margin:4px 0 0">Dein Hut erscheint auf deinem Countryball – auf der Karte, im Kampf und in Dialogen. Orden verdienst du mit Siegen, Missionen, Erfolgen und der täglichen Belohnung.</p></div></div>
+    <div class="hatgrid">${Object.entries(HATS).map(([k,h])=>{const own=PR.hats.includes(k),on=PR.hat===k;return`<div class="cb" style="${on?'background:#fff1b8':''}">${ballSVG(c.flag,70,'n',0,h.n,k)}<b>${h.n}</b>${on?'<span class="tag ally">Angelegt</span>':own?`<button class="btn sm" data-a="hat" data-v="${k}">Anlegen</button>`:`<button class="btn sm pri" data-a="hat" data-v="${k}" ${PR.orden<h.c?'disabled':''}>${h.c} Orden</button>`}</div>`}).join('')}</div>`}
+  else if(tab==='ach'){body=`<div class="card">${ACH.map(a=>{const d=PR.ach[a.id];return`<div class="ach ${d?'done':''}"><span class="ic">${d?'★':'☆'}</span><div style="flex:1"><b>${a.n}</b><br><small class="muted">${a.d}</small></div><span class="orden">${ORDEN}${a.r}</span></div>`}).join('')}</div>`}
+  else{const ms=missions();body=`<div class="card"><h3>Tägliche Missionen</h3><p class="muted" style="margin:0 0 8px">Neue Missionen gibt es jeden Tag um Mitternacht.</p>${ms.map((m,i)=>`<div class="ach ${m.cl?'done':''}"><span class="ic">${m.cl?'✓':m.p>=m.n?'!':''}</span><div style="flex:1"><b>${m.t}</b><div class="bar" style="margin-top:4px"><i style="width:${m.p/m.n*100}%"></i></div><small class="muted">${m.p} / ${m.n}</small></div>${m.cl?'<span class="tag ally">Abgeholt</span>':`<button class="btn sm ${m.p>=m.n?'pri':''}" data-a="mclaim" data-v="${i}" ${m.p>=m.n?'':'disabled'}>${m.r} Orden</button>`}</div>`).join('')}</div>
+    <div class="daily" style="margin-top:14px">${ballSVG('GOLD',44,'h',0,'Goldball')}<div style="flex:1"><b>Tägliche Belohnung</b><br><small class="muted">${dailyAvail()?`+${dailyAmount()} Orden bereit`:`Abgeholt · Serie ${PR.daily.streak} Tage`}</small></div>${dailyAvail()?'<button class="btn pri" data-a="daily">Abholen</button>':''}</div>`}
+  return`<div class="pick">${head}${body}</div>${ui.cdet?collDetail(ui.cdet):''}`;
+}
+function collDetail(key){const c=COLL().find(x=>x.key===key);if(!c)return'';const u=PR.unl[key],P=PERS[c.per],q=P.q[(ui.qi||0)%P.q.length];
+  return`<div class="ovl" role="dialog" aria-modal="true" aria-labelledby="wdcd"><div class="dlg" style="text-align:center">
+   ${u?`<div style="margin-bottom:6px"><span class="bubble">${esc(q)}</span></div><span class="a-${P.a}" style="display:inline-block;margin-top:10px">${ballSVG(c.flag,150,(ui.qi||0)%3===1?'h':(ui.qi||0)%3===2?'a':'n',0,c.name)}</span>`:`<svg width="150" height="158" viewBox="-2 -2 34 36"><circle cx="15" cy="15" r="15" fill="#5b6672" stroke="#141414" stroke-width="1.7"/><text x="15" y="21" text-anchor="middle" font-size="16" font-family="Luckiest Guy,Impact" fill="#fff">?</text></svg>`}
+   <h3 id="wdcd">${u?esc(c.name):'Noch nicht entdeckt'}</h3><span class="rt r${c.r}" style="display:inline-block;padding:2px 10px;border-radius:99px;border:2px solid #141414;color:#fff;font-weight:900">${RAR[c.r].n} · ${RAR[c.r].en}</span>
+   ${u?`<p style="margin:12px 0 4px"><b>Persönlichkeit: ${P.n}</b> – ${P.d}</p><p class="muted" style="margin:0">${c.special?esc(c.special.replace(/\.$/,''))+' – geschafft!':`${c.mode==='eu'?'Europa 1890':'Welt'} · Hauptstadt ${esc(c.cap)} · ${c.h} Gebiete · Angriff ${c.atk} · Verteidigung ${c.def} · Leben ${c.hp}`}</p>`:`<p class="muted">${c.special?esc(c.special):`So schaltest du ihn frei: Spiele eine Kampagne mit dieser Nation oder gewinne eine Schlacht gegen sie (${c.mode==='eu'?'Europa 1890':'Weltkrieg'}).`}</p>`}
+   <div class="row" style="justify-content:center;margin-top:14px">${u?'<button class="btn" data-a="qnext">Sprechen lassen</button>':''}<button class="btn pri" data-a="cclose">Schließen</button></div></div></div>`}
+/* ---- Tutorial ---- */
+const TUT=[
+ {t:'Willkommen, Herrscher!',x:'Das bist du – ein Countryball mit großen Plänen. Ziel: Erobere Feld für Feld, bis dir ein großer Teil der Karte gehört.'},
+ {t:'Die Karte',x:'Jedes Sechseck ist ein Gebiet. Sterne sind Hauptstädte. Fällt eine Hauptstadt, kapituliert die Nation. Rot markierte Felder kannst du angreifen.'},
+ {t:'Krieg erklären',x:'Andere Nationen greifst du nur im Krieg an. Unter „Politik“ erklärst du Kriege, schließt Bündnisse oder forderst Unterwerfung. Achtung: Verbündete ziehen mit!'},
+ {t:'Kartenschlachten',x:'Im Kampf hast du 3 Energie pro Runde. Spiele Angriffs-, Schutz- und Spezialkarten. Tasten 1–4 spielen Karten, Enter beendet den Zug.'},
+ {t:'Armee & Runde',x:'Unter „Armee“ kaufst du Training und Waffen und füllst Verluste auf. Mit „Runde beenden“ ziehen die anderen Nationen. Viel Erfolg!'},
+];
+function tutView(){const i=ui.tut,s=TUT[i];return`<div class="tut" role="dialog" aria-label="Anleitung">${ball(G.player,64,'h',.6)}<div style="flex:1"><h4>${s.t}</h4><p>${s.x}</p><div class="row"><small class="muted">${i+1} / ${TUT.length}</small><span class="sp"></span><button class="btn sm" data-a="tutskip">Überspringen</button><button class="btn sm pri" data-a="tutnext">${i+1<TUT.length?'Weiter':'Los geht’s!'}</button></div></div></div>`}
+
+/* ---- Schlacht ---- */
+function battleView(){
+  const B=ui.battle,nat=NAT(),M=MAP(),my=B.side,me=B[my],foe=B[my==='att'?'def':'att'],fx=B.fx;
+  const fighter=(u,side,pos)=>{const isL=pos==='l',lost=B.over&&B.over!==side,won=B.over===side;
+    const mood=lost?'x':won?'h':(u.hp<u.max*.3?'s':'a');const anim=fx&&!B.over?(fx.side===side?(fx.dmg?'lunge-'+pos:(fx.heal||fx.shd?'glow':'')):(fx.dmg?'hit':'')):'';
+    const pop=fx?(fx.side!==side&&fx.dmg?`<span class="pop dmg">−${fx.dmg}</span>`:fx.side===side&&fx.heal?`<span class="pop heal">+${fx.heal}</span>`:fx.side===side&&fx.shd?`<span class="pop shd">🛡${fx.shd}</span>`:''):'';
+    return`<div class="fighter ${pos}"><div class="fx">${''}${u.shield?`<span>Schild ${u.shield}</span>`:''}${u.buff?`<span>Hurra +${Math.round(u.buff*100)} %</span>`:''}${u.sab?'<span>Sabotiert</span>':''}</div><div class="bwrap"><div class="${anim}">${ballSVG(u.id?nat[u.id].flag:'REB',140,mood,isL?.8:-.8,u.name,u.id===G.player?PR.hat:null)}</div>${pop}</div><div class="hp">${esc(u.name)}<div class="bar"><i style="width:${u.hp/u.max*100}%"></i></div><small>${de(u.hp)} / ${u.max} · Angr. ${u.atk} · Vert. ${u.def}</small></div></div>`};
+  const L=B.att,R=B.def;const myTurn=!B.over&&B.turn===my;
+  const hand=myTurn?me.hand.map((k,i)=>{const c=CARDS[k];return`<button class="cd ${c.t}" data-a="card" data-v="${i}" ${c.e>me.en?'disabled':''}><span class="en">${c.e}</span><svg width="34" height="34" viewBox="0 0 24 24">${ICON[c.t]}</svg><b>${c.n}</b><small>${c.d}</small></button>`}).join(''):'';
+  return`<div class="ovl" role="dialog" aria-modal="true" aria-label="Schlacht"><div class="bt"><header><h3>Schlacht um ${esc(M.hex[B.hex].name)}</h3><span class="tag">Runde ${B.round} / 7</span><span class="sp"></span>${!B.over?`<button class="btn sm" data-a="bauto">Automatisch kämpfen</button>`:''}</header>
+  <div class="field"><svg class="scene" viewBox="0 0 1000 340" preserveAspectRatio="none" aria-hidden="true"><circle cx="880" cy="60" r="34" fill="#ffe27a" stroke="#141414" stroke-width="3"/><g class="clouds" fill="#fff" stroke="#141414" stroke-width="2.5"><path d="M120 70a22 22 0 0 1 40-14a28 28 0 0 1 50 10a18 18 0 0 1 4 34h-86a16 16 0 0 1-8-30z"/><path d="M560 40a18 18 0 0 1 32-10a22 22 0 0 1 40 8a14 14 0 0 1 2 26h-68a13 13 0 0 1-6-24z"/></g><path d="M0 210Q180 140 380 200T760 190T1000 200V340H0Z" fill="#8bcf6a" stroke="#141414" stroke-width="3"/><path d="M0 260Q250 225 520 255T1000 250V340H0Z" fill="#6cb44f" stroke="#141414" stroke-width="3"/><g stroke="#141414" stroke-width="3"><path d="M70 250V180" /><path d="M930 245V175"/></g><path d="M70 180h44v26H70z" fill="${nat[L.id]?.col||'#9aa6b2'}" stroke="#141414" stroke-width="3"/><path d="M930 175h-44v26h44z" fill="${R.id?nat[R.id].col:'#9aa6b2'}" stroke="#141414" stroke-width="3"/></svg>
+   ${B.say&&B.round<=1&&!B.fx?`<div style="position:absolute;${B.side==='att'?'left:4%':'right:4%'};top:14px"><span class="bubble">${esc(B.say)}</span></div>`:''}
+   ${B.over?`<div style="position:absolute;${B.side==='att'?'left:4%':'right:4%'};top:14px"><span class="bubble">${esc(B.over===my?pick(QUOTES.win):pick(QUOTES.lose))}</span></div>`:''}
+   <span class="turnlbl">${B.over?(B.over===my?'Sieg!':'Niederlage'):B.turn===my?'Ihr Zug':'Gegner am Zug …'}</span><span class="vs">VS</span>
+   ${fighter(L,'att','l')}${fighter(R,'def','r')}${fx&&fx.dmg&&!B.over?`<span class="boom" style="${fx.side==='att'?'right:20%':'left:20%'};top:28%">BUM!</span>`:''}</div>
+  ${B.over?`<div style="padding:16px;text-align:center"><h3 style="font-size:34px;margin-bottom:6px">${B.over===my?(my==='att'?'Gebiet erobert!':'Verteidigung gehalten!'):(my==='att'?'Angriff gescheitert':'Gebiet verloren')}</h3><button class="btn pri big" data-a="bclose">Weiter</button></div>`
+   :`<div class="hand">${hand||'<p class="muted" style="padding:20px">Der Gegner plant seinen Zug …</p>'}</div>
+  <div class="bfoot"><span><b>Energie</b></span><div class="pips">${[0,1,2].map(i=>`<i class="${i<me.en?'on':''}"></i>`).join('')}</div><div class="blog">${B.log.slice(0,3).map(esc).join('<br>')}</div><button class="btn pri" data-a="bend" ${myTurn?'':'disabled'}>Zug beenden</button></div>`}</div></div>`;
+}
+function battleCard(i){const B=ui.battle;if(!B||B.over||B.turn!==B.side)return;const fx=playCard(B,B.side,i);if(!fx)return;progress('card');sfx(fx.dmg?'hit':fx.heal?'heal':'shield');render()}
+function battleEnd(){const B=ui.battle;if(!B||B.over||B.turn!==B.side)return;nextSide(B);B.fx=null;render();if(!B.over)enemyStep()}
+function enemyStep(){const B=ui.battle;if(!B||B.over)return;const s=B.turn;if(s===B.side)return;const u=B[s],o=B[s==='att'?'def':'att'];
+  setTimeout(()=>{if(ui.battle!==B)return;const i=aiPick(u,o);if(i<0||B.over){if(!B.over){nextSide(B);B.fx=null}render();return}const fx=playCard(B,s,i);sfx(fx.dmg?'hit':fx.heal?'heal':'shield');render();if(!B.over)enemyStep()},PR.fast?320:750)}
+function battleAuto(){const B=ui.battle;if(!B||B.over)return;autoBattle(B);B.fx=null;render()}
+function battleClose(){const B=ui.battle;if(!B||!B.over)return;const res=finishBattle(B);sfx(B.over===B.side?'win':'lose');ui.battle=null;if(B.over==='att'&&B.side==='att')ui.sel=B.hex;checkGoals();if(G.autosave)autoSave();render();nextPending()}
+
+/* ---- Dialoge ---- */
+function modalView(){const p=ui.modal,nat=NAT(),M=MAP();let t='',x='',opts='',a=G.player,b=null,ma='n',mb='n',say='';
+  switch(p.k){
+   case'defend':b=p.a;ma='a';mb='a';say=pick(QUOTES.att);t='Angriff!';x=`${nat[p.a].name} greift ${M.hex[p.hex].name} an! Ihre Armee: ${de(G.n[G.player].hp)} Leben.`;opts=`<button data-a="mopt" data-v="fight"><b>Selbst verteidigen</b><small>Kartenschlacht starten</small></button><button data-a="mopt" data-v="auto"><b>Automatisch kämpfen</b><small>Die Generäle entscheiden</small></button>`;break;
+   case'declared':b=p.t;ma='s';mb='a';say=pick(QUOTES.war);t='Kriegserklärung!';x=`${nat[p.t].name} hat Ihnen den Krieg erklärt!`;opts=`<button data-a="mopt" data-v="ok"><b>Zu den Waffen!</b></button>`;break;
+   case'allyreq':b=p.t;ma='h';mb='h';say=pick(QUOTES.ally);t='Bündnisangebot';x=`${nat[p.t].name} möchte ein Bündnis mit Ihnen schließen. Verbündete ziehen gemeinsam in den Krieg.`;opts=`<button data-a="mopt" data-v="yes"><b>Annehmen</b></button><button data-a="mopt" data-v="no"><b>Ablehnen</b><small>Beziehung −8</small></button>`;break;
+   case'peaceoffer':b=p.t;ma='n';mb='s';say='Können wir … bitte aufhören?';t='Friedensangebot';x=`${nat[p.t].name} bittet um Frieden und bietet 40 Gold.`;opts=`<button data-a="mopt" data-v="yes"><b>Frieden schließen</b><small>+40 Gold</small></button><button data-a="mopt" data-v="no"><b>Weiterkämpfen</b></button>`;break;
+   case'callally':b=p.ally;ma='n';mb='s';say='Hilfe! Freund, hilf uns!';t='Bündnisfall';x=`${nat[p.foe].name} hat Ihren Verbündeten ${nat[p.ally].name} angegriffen. Treten Sie dem Krieg bei?`;opts=`<button data-a="mopt" data-v="yes"><b>Dem Krieg beitreten</b><small>Krieg gegen ${esc(nat[p.foe].name)}</small></button><button data-a="mopt" data-v="no"><b>Neutral bleiben</b><small>Beziehung −35, Bündnis wackelt</small></button>`;break;
+   case'capit':b=p.t;ma='h';mb='s';say='Bitte … wir ergeben uns!';t='Kapitulation!';x=`${nat[p.t].name} hat seine Hauptstadt verloren und kapituliert. Was geschieht mit dem Land (${cnt(p.t)} Gebiete)?`;
+     opts=`<button data-a="mopt" data-v="annex" ${canAnnex(p.t,G.player)?'':'disabled'}><b>Annektieren</b><small>${canAnnex(p.t,G.player)?`Alle ${cnt(p.t)} Gebiete gehören Ihnen`:`Zu groß zum Annektieren (höchstens ${Math.max(8,Math.round(cnt(G.player)*.5))} Gebiete)`}</small></button><button data-a="mopt" data-v="vassal"><b>Vasallenstaat</b><small>Zahlt 30 % Tribut, kämpft an Ihrer Seite und kann später annektiert werden</small></button><button data-a="mopt" data-v="peace"><b>Gebietsabtretung</b><small>Bis zu 6 Grenzgebiete und ${Math.round(income(p.t)*2)} Gold Reparationen</small></button>`;break;
+   case'event':{const e=EVENTS.find(x=>x.id===p.e);ma=e.m;t=e.t;x=e.x(p.c||{});if(e.id==='spy'&&p.c.t){b=p.c.t;mb='a';say='Ich? Ich mache hier nur Urlaub!'}opts=e.o.map((o,i)=>`<button data-a="mopt" data-v="${i}" ${o.c&&G.n[G.player].gold<o.c?'disabled':''}><b>${o.l}${o.c?' · '+o.c+' Gold':''}</b><small>${o.d}</small></button>`).join('');break}
+   case'lostcap':b=p.t;ma='x';mb='h';say='Ha! Eure Hauptstadt gehört uns!';t='Hauptstadt verloren!';x=`Sie mussten vor ${nat[p.t].name} kapitulieren. Armee und Kasse sind geschwächt, Ihre Hauptstadt ist jetzt ${G.n[G.player].cap!=null?M.hex[G.n[G.player].cap].name:'–'}.`;opts=`<button data-a="mopt" data-v="ok"><b>Weiter</b></button>`;break;
+  }
+  return`<div class="ovl" role="dialog" aria-modal="true" aria-labelledby="wdm"><div class="dlg"><div class="stage">${ball(a,110,ma,.8)}${b?`<div style="flex:1;display:flex;flex-direction:column;align-items:flex-end;gap:16px">${say?`<span class="bubble r">${esc(say)}</span>`:''}${ball(b,110,mb,-.8)}</div>`:''}</div><h3 id="wdm">${t}</h3><p>${esc(x)}</p><div class="opts">${opts}</div></div></div>`}
+function overView(){const win=G.over.type==='win';return`<div class="ovl" role="dialog" aria-modal="true"><div class="dlg" style="text-align:center">${ball(G.player,140,win?'h':'x')}<h3>${win?'Triumph!':'Untergang'}</h3><p>${win?`${esc(NAT()[G.player].name)} beherrscht die Karte – der Gesamtsieg ist Ihrer! Sie können weiterspielen und die restlichen Ziele erfüllen.`:`${esc(NAT()[G.player].name)} wurde von der Karte getilgt.`}</p>
+  <dl class="kv" style="text-align:left;max-width:300px;margin:10px auto"><dt>Runden</dt><dd>${G.turn}</dd><dt>Gebiete</dt><dd>${cnt(G.player)}</dd><dt>Siege</dt><dd>${G.stats.won}</dd></dl>
+  <div class="row" style="justify-content:center">${win?'<button class="btn" data-a="overok">Weiterspielen</button>':''}<button class="btn pri" data-a="screen" data-v="start">Hauptmenü</button></div></div></div>`}
+
+/* ---------------- Eingaben ---------------- */
+function onClick(e){const t=e.target.closest('[data-a]');if(!t||!root.contains(t)||t.disabled)return;const a=t.dataset.a,v=t.dataset.v,k=t.dataset.k;
+  if(!['hex','card'].includes(a))sfx('click');
+  switch(a){
+   case'screen':ui.screen=v;ui.battle=null;ui.modal=null;render();window.scrollTo(0,0);break;
+   case'continue':{const l=latest();if(l)loadKey(l);break}
+   case'newmode':ui.mode=v;CUR_MODE=v;ui.pickN=v==='eu'?'DEK':'DEU';ui.screen='pick';render();window.scrollTo(0,0);break;
+   case'pickn':ui.pickN=v;ui.keepScroll=true;render();break;
+   case'diff':ui.diff=v;ui.keepScroll=true;render();break;
+   case'startgame':ui.collBall=ui.mode+':'+ui.pickN;newGame(ui.mode,ui.pickN,ui.diff);PR.st.games++;unlock(ui.mode+':'+ui.pickN);saveProfile();achCheck();if(!PR.tut)ui.tut=0;ui.screen='game';ui.tab='hex';ui.sel=null;ui.vb=null;autoSave();render();window.scrollTo(0,0);if(G.n[G.player].cap!=null){focusHex(G.n[G.player].cap);render()}break;
+   case'load':loadKey(v);break;case'del':delKey(v);break;
+   case'hex':ui.sel=+v;ui.tab='hex';ui.keepScroll=true;render();break;
+   case'tab':ui.tab=v;ui.keepScroll=true;render();break;
+   case'zoom':{const M=MAP();if(v==='reset')ui.vb=[0,0,M.W,M.H];else if(v==='home'){if(G.n[G.player].cap!=null)focusHex(G.n[G.player].cap)}else zoom(v==='in'?.7:1.4);ui.keepScroll=true;render();break}
+   case'attack':playerAttack(+v);break;
+   case'fort':buy('fort',+v);break;
+   case'buy':buy(k,v);break;
+   case'dsel':ui.dsel=v;ui.say=null;ui.keepScroll=true;render();break;
+   case'godipl':ui.dsel=v;ui.tab='dipl';render();break;
+   case'diplo':diplo(k,v);break;
+   case'endturn':endTurn();break;
+   case'card':battleCard(+v);break;case'bend':battleEnd();break;case'bauto':battleAuto();break;case'bclose':battleClose();break;
+   case'mopt':resolveModal(v);break;
+   case'overok':G.over=null;render();break;
+   case'saveslot':saveSlot(v);break;
+   case'daily':claimDaily();break;
+   case'coll':ui.from=ui.screen==='game'?'game':'start';ui.screen='coll';ui.ctab=v||'balls';ui.cdet=null;render();window.scrollTo(0,0);break;
+   case'collback':ui.screen=ui.from==='game'&&G?'game':'start';ui.cdet=null;render();window.scrollTo(0,0);break;
+   case'ctab':ui.ctab=v;ui.keepScroll=true;render();break;
+   case'cfil':ui.cfil=v;ui.keepScroll=true;render();break;
+   case'cdet':ui.cdet=v;ui.qi=0;ui.keepScroll=true;render();if(PR.unl[v])sfx('ok');break;
+   case'cclose':ui.cdet=null;ui.keepScroll=true;render();break;
+   case'qnext':ui.qi=(ui.qi||0)+1;ui.keepScroll=true;render();break;
+   case'hat':buyHat(v);break;
+   case'mclaim':claimMission(+v);break;
+   case'tutstart':ui.tut=0;ui.keepScroll=true;render();break;
+   case'tutnext':ui.tut++;if(ui.tut>=TUT.length){ui.tut=null;PR.tut=true;saveProfile()}ui.keepScroll=true;render();break;
+   case'tutskip':ui.tut=null;PR.tut=true;saveProfile();ui.keepScroll=true;render();break;
+   case'fs':{const el=root;try{if(document.fullscreenElement)document.exitFullscreen();else el.requestFullscreen?.().catch(()=>toast('Vollbild ist hier nicht erlaubt.'))}catch(_){toast('Vollbild ist hier nicht erlaubt.')}break}
+  }}
+function onInput(e){const t=e.target,k=t.dataset&&t.dataset.in;if(!k)return;if(k==='autosave'&&G){G.autosave=t.checked;if(G.autosave)autoSave()}if(k==='sound'){ui.sound=t.checked;try{localStorage.setItem('wd_sound',ui.sound?'1':'0')}catch(_){}}if(k==='autodef'){PR.autoDef=t.checked;saveProfile()}if(k==='fast'){PR.fast=t.checked;saveProfile()}}
+function onKey(e){if(e.key==='Escape'&&ui.cdet){ui.cdet=null;render();return}if(ui.screen!=='game'||!G)return;if(e.target.matches('input,textarea'))return;
+  if(ui.battle&&!ui.battle.over&&ui.battle.turn===ui.battle.side){const n=parseInt(e.key,10);if(n>=1&&n<=4){battleCard(n-1);return}if(e.key==='Enter'){battleEnd();return}}
+  if(!ui.battle&&!ui.modal&&e.key==='Enter'&&e.ctrlKey)endTurn()}
+
+/* ---------------- Start ---------------- */
+function mount(el){root=typeof el==='string'?document.querySelector(el):el;if(!root)return;if(root.id!=='wd')root.id='wd';
+  root.addEventListener('click',onClick);root.addEventListener('change',onInput);document.addEventListener('keydown',onKey);render()}
+const api={mount,newGame:(m,p,d)=>newGame(m,p,d||'normal'),endTurn,get state(){return G},_t:{PR:()=>PR,COLL,claimDaily,missions,unlock,EVENTS,buy,buildMap,buildNations,autoBattle,newBattle,finishBattle,playerAttack,diplo,resolveModal,targetsOf,cnt,live,ui,setMode:m=>CUR_MODE=m}};
+if(typeof window!=='undefined')window.WorldDomination=api;
+if(typeof document!=='undefined'&&document.getElementById('wd'))mount(document.getElementById('wd'));
+})();
+</script>
+</body>
+</html>
